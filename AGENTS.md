@@ -1,7 +1,7 @@
 <!-- factory-template: v1 -->
 # Rota
 
-Constraint-preserving offline workforce management. Status: planning. Context: `docs/context.md`. Spec: not written yet (next: `factory-interview`, then `to-spec`). Decisions: `docs/adr/`.
+Constraint-preserving offline workforce management. Status: planning. Context: `docs/context.md`. Spec: `docs/spec.md` (approved 2026-12-08). Architecture: `docs/architecture.md`. Decisions: `docs/adr/`.
 
 ## Start of every session
 1. Read `PROGRESS.md` and run `git log -10 --oneline`.
@@ -11,17 +11,22 @@ Constraint-preserving offline workforce management. Status: planning. Context: `
 ## Commands
 - `./verify --fast`: format, lint, types, tests, docs check (run before every commit)
 - `./verify --full`: everything in fast + guard against `main` + artifacts in `artifacts/verify/` (run before a PR)
+- `ACCEPTANCE_RUN_PENDING=1 npm test`: run pending acceptance tests for real (they are strict expected failures until activated)
 - Environment: open in a Codespace or devcontainer (`.devcontainer/devcontainer.json` installs the toolchain). Variables: `.env.example`, explained in `docs/environment.md`.
 - Language steps switch on when their manifest exists (pyproject.toml, package.json, Cargo.toml,
   go.mod, CMakeLists.txt). Until then only the docs check and the guard run.
 
 ## Layout
 - `docs/adr/`: decisions. `scripts/`: guard and protected paths (protected).
-- The code layout is decided by the approved spec and recorded here in the same PR.
+- `packages/core/`: pure domain. `packages/sync/`: `@rota/sync`, the sync engine and acceptance seam.
+- `server/`: Fastify HTTP API and PostgreSQL. `solver/`: Python OR-Tools (Milestone 2). `app/`: Expo (Milestone 3).
+- `acceptance/`: human-owned acceptance tests, support code and fixtures (protected).
 
 ## Boundaries
-- Planning stage: no implementation code until the spec and its acceptance tests are approved.
-- Architecture boundaries are added here together with the approved spec.
+- Implement only what the current milestone's issue allows; milestones are listed in `docs/spec.md`.
+- Dependencies point one way: `app -> sync -> core` and `server -> sync -> core`.
+- `core` imports no I/O, framework, clock or randomness; `sync` imports no Fastify, PostgreSQL, SQLite or React Native.
+- `server` reaches `solver` only as a child process with JSON in and out.
 
 ## Rules
 - Follow `docs/engineering/index.md`: SOLID, one-way dependencies, size limits, language standards.

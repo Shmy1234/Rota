@@ -19,3 +19,5 @@ Every deploy-varying setting comes from these variables. Real values go in the g
 | `LOG_LEVEL` | required | `info` | Control synchronization and scheduling diagnostics. |
 | `RANDOM_SEED` | required | `1234` | Reproduce offline histories and optimization experiments. |
 | `DATABASE_URL` | required | `postgresql://postgres:postgres@localhost:5432/rota` | Connect to the canonical PostgreSQL schedule. |
+| `TEST_DATABASE_URL` | optional (tests) | `postgresql://postgres:postgres@localhost:5432/rota_test` | Database the server acceptance tests reset and use; never the development database. |
+| `ACCEPTANCE_RUN_PENDING` | optional (tests) | `0` | `1` runs pending acceptance tests for real instead of as expected failures (ADR 0001). |
