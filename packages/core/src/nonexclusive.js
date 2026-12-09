@@ -98,7 +98,7 @@ function applyProposeSwap(model, org, entry) {
   return withChanges(model, { swaps: withEntry(model.swaps, swapId, swap) });
 }
 
-const HANDLERS = {
+export const nonExclusiveHandlers = {
   create_shift: { check: checkCreateShift, apply: applyCreateShift },
   set_availability: { check: checkSetAvailability, apply: applyAvailability },
   set_preference: { check: checkSetPreference, apply: applyPreference },
@@ -106,7 +106,7 @@ const HANDLERS = {
 };
 
 export function applyNonExclusive(model, org, entry) {
-  const handler = HANDLERS[entry.type];
+  const handler = nonExclusiveHandlers[entry.type];
   if (!handler) throw new TypeError(`not a non-exclusive operation: ${entry.type}`);
   const reason = handler.check(model, org, entry);
   return reason ? rejected(reason) : accepted(handler.apply(model, org, entry));

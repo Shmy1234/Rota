@@ -56,7 +56,7 @@ function applyCancel(model, context, entry) {
   return withChanges(cleared, { shifts });
 }
 
-const HANDLERS = {
+export const exclusiveHandlers = {
   claim_shift: { check: checkClaim, apply: applyPlacement },
   assign: { check: checkAssign, apply: applyPlacement },
   unassign: { check: checkUnassign, apply: applyUnassign },
@@ -66,7 +66,7 @@ const HANDLERS = {
 };
 
 export function applyExclusive(model, context, entry) {
-  const handler = HANDLERS[entry.type];
+  const handler = exclusiveHandlers[entry.type];
   if (!handler) throw new TypeError(`not an exclusive operation: ${entry.type}`);
   const verdict = handler.check(model, context, entry);
   if (verdict === null) return accepted(handler.apply(model, context, entry));

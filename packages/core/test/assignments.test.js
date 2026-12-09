@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toState } from "../src/index.js";
-import { after, makeOrg, modelWith, outcome, shiftPayload } from "./helpers.js";
+import { emptyModel, replayEntry, toState } from "../src/index.js";
+import { after, entry, makeOrg, modelWith, outcome, shiftPayload } from "./helpers.js";
 
 const ORG = makeOrg();
 const AM = shiftPayload("am", "2030-01-07T07:00:00Z", "2030-01-07T13:00:00Z");
@@ -116,4 +116,11 @@ test("applying an exclusive entry never changes the model it was applied to", ()
   const snapshot = JSON.stringify(toState(before));
   after(before, ORG, "p1", "claim_shift", claim("p1"));
   assert.equal(JSON.stringify(toState(before)), snapshot);
+});
+
+test("replaying confirmed entries rebuilds the same model without re-checking", () => {
+  const live = after(base(), ORG, "m1", "assign", claim("p1"));
+  const entries = [entry("m1", "create_shift", AM), entry("m1", "assign", claim("p1"))];
+  const replayed = entries.reduce((model, item) => replayEntry(model, ORG, item), emptyModel());
+  assert.deepEqual(toState(replayed), toState(live));
 });
