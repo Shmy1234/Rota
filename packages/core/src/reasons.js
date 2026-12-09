@@ -7,4 +7,5 @@ export function firstReason(checks) {
 }
 
 export const accepted = (model) => ({ ok: true, model });
-export const rejected = (reason) => ({ ok: false, reason });
+export const rejected = (verdict) =>
+  typeof verdict === "string" ? { ok: false, reason: verdict } : { ok: false, ...verdict };

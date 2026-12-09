@@ -1,35 +1,11 @@
 import { isManager, findPerson } from "./people.js";
+import {
+  closedReason, isAssigned, notFoundReason, placementReason, sameAssignment,
+} from "./placement.js";
+import { publishHandler } from "./publish.js";
 import { accepted, firstReason, rejected } from "./reasons.js";
-import { isQualified, scheduleReason } from "./schedule.js";
+import { swapHandlers } from "./swaps.js";
 import { withAssignment, withChanges, withEntry, withoutAssignments } from "./model.js";
-
-const hasShift = (model, shiftId) => Object.hasOwn(model.shifts, shiftId);
-const sameAssignment = (a, b) => a.shiftId === b.shiftId && a.personId === b.personId;
-const isAssigned = (model, target) => model.assignments.some((item) => sameAssignment(item, target));
-
-function closedReason(model, context, shiftId) {
-  const shift = model.shifts[shiftId];
-  if (shift.cancelled) return "shift_cancelled";
-  return Date.parse(shift.start) <= context.nowMs ? "shift_started" : null;
-}
-
-function notFoundReason(model, context, { shiftId, personId }) {
-  const unknownPerson = personId !== undefined && !findPerson(context.org, personId);
-  return hasShift(model, shiftId) && !unknownPerson ? null : "not_found";
-}
-
-function placementReason(model, context, target) {
-  const shift = model.shifts[target.shiftId];
-  const count = model.assignments.filter((item) => item.shiftId === target.shiftId).length;
-  return firstReason([
-    () => notFoundReason(model, context, target),
-    () => closedReason(model, context, target.shiftId),
-    () => (isAssigned(model, target) ? "already_assigned" : null),
-    () => (count >= shift.capacity ? "capacity_full" : null),
-    () => (isQualified(context.org, target.personId, shift) ? null : "not_qualified"),
-    () => scheduleReason(withAssignment(model, target), context.org, target.personId),
-  ]);
-}
 
 function checkClaim(model, context, entry) {
   const { payload, actorId } = entry;
@@ -85,11 +61,14 @@ const HANDLERS = {
   assign: { check: checkAssign, apply: applyPlacement },
   unassign: { check: checkUnassign, apply: applyUnassign },
   cancel_shift: { check: checkCancel, apply: applyCancel },
+  ...swapHandlers,
+  publish_assignments: publishHandler,
 };
 
 export function applyExclusive(model, context, entry) {
   const handler = HANDLERS[entry.type];
   if (!handler) throw new TypeError(`not an exclusive operation: ${entry.type}`);
-  const reason = handler.check(model, context, entry);
-  return reason ? rejected(reason) : accepted(handler.apply(model, context, entry));
+  const verdict = handler.check(model, context, entry);
+  if (verdict === null) return accepted(handler.apply(model, context, entry));
+  return rejected(verdict);
 }
