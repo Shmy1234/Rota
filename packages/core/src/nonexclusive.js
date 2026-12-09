@@ -1,11 +1,9 @@
 import { lastMinuteDateOf, localDateOf } from "./calendar.js";
+import { accepted, firstReason, rejected } from "./reasons.js";
 import { compareStamps } from "./stamps.js";
 import { findPerson, isManager, mayActFor } from "./people.js";
 import { stampOf, withChanges, withEntry, withoutEntry } from "./model.js";
 
-const accepted = (model) => ({ ok: true, model });
-const rejected = (reason) => ({ ok: false, reason });
-const firstReason = (checks) => checks.map((check) => check()).find((reason) => reason) ?? null;
 
 function windowsInsideDate(org, payload) {
   return payload.windows.every(

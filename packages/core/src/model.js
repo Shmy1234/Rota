@@ -32,3 +32,19 @@ export function withoutEntry(record, key) {
 export function withChanges(model, changes) {
   return Object.freeze({ ...model, ...changes });
 }
+
+function byShiftThenPerson(a, b) {
+  if (a.shiftId !== b.shiftId) return a.shiftId < b.shiftId ? -1 : 1;
+  if (a.personId !== b.personId) return a.personId < b.personId ? -1 : 1;
+  return 0;
+}
+
+export function withAssignment(model, assignment) {
+  const assignments = [...model.assignments, assignment].sort(byShiftThenPerson);
+  return withChanges(model, { assignments: deepFreeze(assignments.map((item) => ({ ...item }))) });
+}
+
+export function withoutAssignments(model, matches) {
+  const assignments = model.assignments.filter((assignment) => !matches(assignment));
+  return withChanges(model, { assignments: Object.freeze(assignments) });
+}
