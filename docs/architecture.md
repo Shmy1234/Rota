@@ -16,9 +16,9 @@ The repository is one npm workspace (`packages/*`, `server`, `app`). Node.js 26 
 
 ## Dependency direction
 ```
-app ──► sync ──► core
-server ──► sync ──► core
-server ─ ─ process boundary (JSON on stdin/stdout) ─ ─► solver
+app    --> sync --> core
+server --> sync --> core
+server - - process boundary (JSON on stdin/stdout) - -> solver
 ```
 `core` imports nothing from the repository or from I/O libraries. `sync` never imports Fastify, PostgreSQL, SQLite or React Native; those live in adapters inside `server` and `app` that implement the store ports. Cycles fail review.
 
@@ -55,18 +55,16 @@ Register order: `(hlc.wallMs, hlc.counter, clientId, clientSeq)` compared lexico
 
 ## State machine of an exclusive action (on the device)
 ```
-             submit (written to local log)
-                       │
-                       ▼
-                 ┌──────────┐  transport error or lost response
-                 │ pending  │◄──────────────────────────────┐
-                 └────┬─────┘───────────────────────────────┘
-          ledger confirms │ ledger rejects (reason)
-                 ┌────────┴────────┐
-                 ▼                 ▼
-           ┌──────────┐      ┌──────────┐
-           │confirmed │      │ rejected │
-           └──────────┘      └──────────┘
+submit (written to the local log)
+        |
+        v
+  +-----------+   transport error or lost response
+  |  pending  |<----------------------------------+
+  +-----------+-----------------------------------+
+        |
+        +-- ledger confirms ------------> confirmed (seq)
+        |
+        +-- ledger rejects (reason) ----> rejected (reason)
 ```
 `pending` is shown in the pending list and never in the confirmed or local state. `confirmed` and `rejected` are terminal. Resubmission after a lost response is safe because the ledger deduplicates on (`client_id`, `client_seq`). A non-exclusive operation follows the same machine with `accepted` in place of `confirmed`; it is applied to the local state while pending and removed from it if rejected.
 
