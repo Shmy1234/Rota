@@ -4,3 +4,5 @@ export { instantMs, parseDate, parseId, parseInstant } from "./ids.js";
 export { isExclusive, OPERATION_TYPES, parseOperation } from "./operations.js";
 export { parseOrganization } from "./organization.js";
 export { compareStamps } from "./stamps.js";
+export { emptyModel, toState } from "./model.js";
+export { applyNonExclusive } from "./nonexclusive.js";
