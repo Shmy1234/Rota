@@ -180,3 +180,15 @@ test("the direct transport pushes and pulls through the ledger as one person", a
   assert.equal(results[0].seq, 1);
   assert.deepEqual((await transport.pull(0, 10)).head, 1);
 });
+
+test("a journaled store replays its events into the same log and outcomes", async () => {
+  const events = [];
+  const journal = { events: [], append: (event) => events.push(structuredClone(event)) };
+  const { ledger } = makeLedger({ store: memoryLedgerStore(journal) });
+  const batch = [createShift(1), claim(2, "p1"), claim(3, "p2")];
+  const first = await ledger.submit("m1", "dm", batch);
+  const restored = makeLedger({ store: memoryLedgerStore({ events, append: () => undefined }) });
+  assert.deepEqual(await restored.ledger.read(0, 10), await ledger.read(0, 10));
+  assert.deepEqual(await restored.ledger.state(), await ledger.state());
+  assert.deepEqual(await restored.ledger.submit("m1", "dm", [batch[0]]), [first[0]]);
+});
