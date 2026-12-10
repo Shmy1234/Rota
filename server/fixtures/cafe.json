@@ -1,0 +1,22 @@
+{
+  "org": {
+    "timezone": "UTC",
+    "minRestMinutes": 600,
+    "roles": ["barista", "cashier", "opener"]
+  },
+  "people": [
+    { "id": "m01", "name": "Maya", "kind": "manager", "roles": [], "maxWeeklyMinutes": 2400, "username": "maya", "password": "demo-maya-2030" },
+    { "id": "p01", "name": "Alex", "kind": "staff", "roles": ["barista", "opener"], "maxWeeklyMinutes": 1200, "username": "alex", "password": "demo-alex-2030" },
+    { "id": "p02", "name": "Bea", "kind": "staff", "roles": ["barista", "opener"], "maxWeeklyMinutes": 1200, "username": "bea", "password": "demo-bea-2030" },
+    { "id": "p03", "name": "Cal", "kind": "staff", "roles": ["barista"], "maxWeeklyMinutes": 900, "username": "cal", "password": "demo-cal-2030" },
+    { "id": "p04", "name": "Dee", "kind": "staff", "roles": ["barista"], "maxWeeklyMinutes": 1200, "username": "dee", "password": "demo-dee-2030" },
+    { "id": "p05", "name": "Eli", "kind": "staff", "roles": ["barista", "cashier"], "maxWeeklyMinutes": 1500, "username": "eli", "password": "demo-eli-2030" },
+    { "id": "p06", "name": "Fay", "kind": "staff", "roles": ["barista", "cashier"], "maxWeeklyMinutes": 1200, "username": "fay", "password": "demo-fay-2030" },
+    { "id": "p07", "name": "Gus", "kind": "staff", "roles": ["barista", "cashier"], "maxWeeklyMinutes": 900, "username": "gus", "password": "demo-gus-2030" },
+    { "id": "p08", "name": "Hana", "kind": "staff", "roles": ["barista", "cashier"], "maxWeeklyMinutes": 1200, "username": "hana", "password": "demo-hana-2030" },
+    { "id": "p09", "name": "Ivo", "kind": "staff", "roles": ["cashier", "opener"], "maxWeeklyMinutes": 1200, "username": "ivo", "password": "demo-ivo-2030" },
+    { "id": "p10", "name": "Jo", "kind": "staff", "roles": ["cashier", "opener"], "maxWeeklyMinutes": 1500, "username": "jo", "password": "demo-jo-2030" },
+    { "id": "p11", "name": "Kit", "kind": "staff", "roles": ["cashier"], "maxWeeklyMinutes": 900, "username": "kit", "password": "demo-kit-2030" },
+    { "id": "p12", "name": "Lou", "kind": "staff", "roles": ["cashier"], "maxWeeklyMinutes": 1200, "username": "lou", "password": "demo-lou-2030" }
+  ]
+}
