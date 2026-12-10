@@ -1,40 +1,37 @@
-# PROGRESS (rewrite each session; newest state only; under 60 lines)
+# PROGRESS
 
 ## Current goal
-Milestone 1 (sync engine and server confirmation): tickets #5 to #17, one PR each, stacked.
+Finish and polish on the existing `agent/v1-finish` branch. Stopped at the mandatory red-baseline rule before implementation.
 
-## Done (verified: `node --test` green, `./verify --full` green except the guard on the lockfile)
-- #5 PR #18 `agent/5-core-values`: @rota/core parsing, hybrid logical clock, stamp order (protected-change, lockfile).
-- #6 PR #19 `agent/6-core-fold`: model, non-exclusive fold, registers. Base is #18.
-- #7 PR #20 `agent/7-core-assign`: claim, assign, unassign, cancel checks. Base is #19.
-- #8 PR #21 `agent/8-core-swaps`: swaps and publish. Base is #20.
-- #9 PR #22 `agent/9-sync-ledger`: ledger, memory store, direct transport, `replayEntry` in core (protected-change, lockfile). Base is #21.
-- Chain merges in order #18 to #22. Guard reports only the inherited lockfile change on stacked PRs.
+## Baseline measured 2026-12-10
+- `./verify --fast` cannot launch directly from PowerShell (access denied); ran it with `C:\Program Files\Git\bin\bash.exe` instead.
+- Fast verification: FAIL. Node v26.13.1 test runner reported 126 tests, 112 pass, 14 fail, 0 skipped.
+- All 14 failures are strict expected failures that now pass: 5 in `acceptance/sync-engine.test.js`, 9 in `acceptance/sync-scenarios.test.js`. Protected acceptance files were not changed.
+- Docs and hygiene could not run: Python is unavailable. No environment setup attempted.
+- Format, lint and types were skipped by verify because root package scripts are absent.
+- Evidence: `artifacts/verify/20261210T234412Z/` (ignored generated output).
+- No full verification, web build, browser checks, PostgreSQL or solver validation performed.
 
-## In progress
-Nothing open. Stopped at the budget rule (context above half, weekly usage near 60%).
+## Existing work preserved
+- Current HEAD: `b21c6e4` (server and web workspace dependencies). Recent commits include replica/HTTP transport and ledger journal support.
+- Uncommitted at start: `server/src/`, `server/fixtures/`, `server/test/`. Left unchanged.
+- Existing seed test passed in the baseline; server HTTP/auth behavior remains unverified in this run.
+- Earlier stacked PRs #18 to #22 cover core values, fold, assignments, swaps and sync ledger; merge order and inherited lockfile guard issue still need owner review.
 
-## Next (max 5, ordered)
-1. #10 replica (`agent/10-sync-replica` from `agent/9-sync-ledger`): memoryReplicaStore, createReplica, view, status, sync loop.
-2. #11 run `ACCEPTANCE_RUN_PENDING=1 npm test` for the 14 engine tests, fix in packages/**, report ready for activation.
-3. #12 tooling, then #13 to #17 server (dependencies and PostgreSQL CI service approved by the owner, protected-change PRs).
-4. Open PRs with `.factory/scripts/open-rota-pr.ps1` in the terminal panel; bodies in `.factory/state/rota-pr<N>-body.md`.
+## Changes this run
+- Created `COMMIT_PLAN.txt`, listing inherited changes first in logical groups, followed by this handoff.
+- Rewrote this progress file with measured baseline results and remaining work.
+- No application changes, commits, pushes, branch changes, or writes to `.git` or `.factory`.
 
-## Decisions made
-- Argon2id and HS256 use `node:crypto`. Plain JavaScript with runtime parsing.
-- Core model is event-sourced: ledger state is rebuilt from the log with `replayEntry`; store port is `transaction(tx)` with clientPerson, bindClient, outcomeOf, lastClientSeq, head, read, record.
-- Batch refusals (parse, gap, mismatch, device binding) happen before any write; they throw typed errors the server maps to 400, 409, 403.
-- To confirm with owner (in PR #21 body): swap_closed last for accept per FR-13 order; publish skips already-confirmed items and the rejection carries an `item` index; managers may withdraw any swap but not accept or decline others'.
-- The "same local date" shift rule and availability-inside-date rule are enforced in the fold.
-- Spec has 12 operation types; issue text says 13 in two places.
+## Next
+1. Owner: review and activate the passing Milestone 1 engine acceptance tests in a separate authorized protected change. Do not weaken them.
+2. Rerun the pending engine tests for real with `ACCEPTANCE_RUN_PENDING=1` in an environment with Python; do not infer server or solver readiness from expected failures.
+3. Once baseline verification is green, resume finish work: complete the web UI and `scripts/demo.js` (the existing `npm run demo` target is missing).
+4. Verify server authentication, HTTP confirmation and persistence; PostgreSQL acceptance remains outstanding.
+5. Rewrite the stale planning README, add reproducible evidence, and document remaining OR-Tools, Expo and native-device gaps.
 
-## Gotchas / do not
-- Never set `GUARD_ALLOW_PROTECTED`; auto mode denies it. Lockfile edits are owner-approved only as `npm install` output, label protected-change.
-- Node 26 or later. No local PostgreSQL installed; server acceptance needs CI or a Codespace.
-- Formatting is not enforced until #12; lines in tests exceed 100 characters and Prettier will rewrite them then.
-
-## How to verify
-`./verify --fast`; pending tests for real: `ACCEPTANCE_RUN_PENDING=1 npm test`.
-
-## Open questions for human
-Spec open questions in `docs/spec.md`; the three decisions above.
+## Constraints and decisions
+- `.git` and `.factory` are read-only. Logical commits are recorded in root `COMMIT_PLAN.txt`; no push scripts.
+- Acceptance tests, CI, lockfiles and guard files remain protected. No new dependencies added.
+- Core is event-sourced; exclusive actions require ledger confirmation. Stores and transport are injected.
+- Prior decisions awaiting review: swap rejection order, publish behavior for already-confirmed items, and manager swap withdrawal permissions.
