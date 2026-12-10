@@ -7,9 +7,15 @@
     "node": ">=26"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "server",
+    "web"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1"
+    "test": "node --test --test-concurrency=1",
+    "serve": "node server/src/main.js",
+    "web": "npm run dev --workspace @rota/web",
+    "build": "npm run build --workspace @rota/web",
+    "demo": "node scripts/demo.js"
   }
 }
