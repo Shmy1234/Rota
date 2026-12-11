@@ -42,6 +42,7 @@ a { color: var(--accent-text); text-underline-offset: 2px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .summary { margin: 0 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); padding: 12px; margin-bottom: 12px; }
 .empty { border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface); padding: 28px 16px; text-align: center; }
 .btn { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; min-height: 34px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
