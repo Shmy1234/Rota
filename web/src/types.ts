@@ -1,0 +1,20 @@
+export type PersonKind = "manager" | "staff";
+export type Person = { id: string; name: string; kind: PersonKind; roles: string[]; maxWeeklyMinutes: number };
+export type Org = { timezone: string; minRestMinutes: number; roles: string[]; people: Person[] };
+export type Shift = { role: string; start: string; end: string; capacity: number; undesirable: boolean; cancelled: boolean };
+export type Assignment = { shiftId: string; personId: string };
+export type Window = { start: string; end: string };
+export type SwapStatus = "open" | "accepted" | "declined" | "withdrawn";
+export type Swap = { fromPersonId: string; shiftId: string; toPersonId: string; counterShiftId: string | null; status: SwapStatus };
+export type State = {
+  shifts: Record<string, Shift>;
+  assignments: Assignment[];
+  availability: Record<string, Record<string, Window[]>>;
+  preferences: Record<string, Record<string, "prefer" | "avoid">>;
+  swaps: Record<string, Swap>;
+};
+export type Operation = { type: string; payload: Record<string, unknown> };
+export type Queued = Operation & { clientSeq: number };
+export type View = { confirmed: State; local: State; pending: Queued[]; rejected: (Queued & { reason: string })[] };
+export type OpStatus = { status: "pending" | "accepted" | "confirmed" | "rejected"; seq?: number; reason?: string };
+export type Session = { token: string; personId: string; expiresAt: string };
