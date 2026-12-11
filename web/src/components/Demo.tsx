@@ -113,6 +113,7 @@ export function Demo() {
 
   return (
     <section aria-labelledby="demo-title">
+      <p className="eyebrow">Conflict resolution demo</p>
       <h1 id="demo-title">Two phones, one last slot</h1>
       <p className="lede">Cal and Dee both claim the same single-person shift while offline. Watch the server decide.</p>
       <ol className="steps" aria-label="Conflict demo steps" aria-busy={busy}>

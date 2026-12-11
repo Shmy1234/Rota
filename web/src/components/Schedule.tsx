@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useSnapshot } from "../context";
-import { DAY_MS, dayLabel, dateOf, holders, mondayOf, instantMs, nameOf } from "../format";
+import { DAY_MS, dayLabel, dayName, dateOf, holders, mondayOf, instantMs, nameOf } from "../format";
 import { matchesShiftFilter, nextGridCoord } from "../scheduleNav";
 import type { Shift } from "../types";
 import { NewShift } from "./NewShift";
@@ -27,7 +27,7 @@ export function Schedule() {
   const inWeek = entries.filter(([, s]) => instantMs(s.start) >= monday && instantMs(s.start) < monday + 7 * DAY_MS);
   const live = inWeek.filter(([, s]) => !s.cancelled);
   const slots = live.reduce((sum, [, s]) => sum + s.capacity, 0);
-  const filled = live.reduce((sum, [id]) => sum + holders(state, id).length, 0);
+  const filled = live.reduce((sum, [id]) => sum + holders(snap.view.confirmed, id).length, 0);
   const late = new Map<string, number>();
   for (const [id, shift] of live) {
     if (shift.undesirable) for (const person of holders(snap.view.confirmed, id)) late.set(person, (late.get(person) ?? 0) + 1);
@@ -58,6 +58,12 @@ export function Schedule() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [monday]);
 
+  const jumpToDay = (day: number) => {
+    const heading = document.getElementById(`schedule-day-${day}`);
+    heading?.focus();
+    heading?.scrollIntoView({ block: "start" });
+  };
+
   const navigate = (day: number, index: number, key: string): boolean => {
     const target = nextGridCoord(counts, { day, index }, key);
     if (!target) return false;
@@ -69,22 +75,34 @@ export function Schedule() {
 
   return (
     <section aria-labelledby="schedule-title">
-      <div className="toolbar">
-        <h1 id="schedule-title">Week of {dayLabel(monday)}</h1>
+      <div className="toolbar schedule-title">
+        <div>
+          <p className="eyebrow">Weekly schedule</p>
+          <h1 id="schedule-title">Week of {dayLabel(monday)}</h1>
+        </div>
         <div className="row" role="group" aria-label="Week navigation">
           <button className="btn small" type="button" onClick={() => setWeek(monday - 7 * DAY_MS)} aria-label="Previous week (shortcut [)">←</button>
           <button className="btn small" type="button" onClick={() => setWeek(undefined)}>First open week</button>
           <button className="btn small" type="button" onClick={() => setWeek(monday + 7 * DAY_MS)} aria-label="Next week (shortcut ])">→</button>
         </div>
       </div>
-      <p className="summary" aria-label="Coverage summary" aria-live="polite">
-        <span className="mono">{filled}/{slots}</span> slots filled · <span className="mono">{slots - filled}</span> open
-        {late.size > 0 && (
-          <> · late shifts held: {[...late].map(([id, n]) => `${nameOf(org, id)} ${n}`).join(", ")}</>
-        )}
-        <span className="muted"> (counted from the server-confirmed schedule, times in {org.timezone})</span>
-      </p>
-      <div className="filters" role="group" aria-label="Filter shifts">
+      <div className="coverage" role="status" aria-label="Coverage summary">
+        <div className="coverage-totals">
+          <div><strong className="mono">{filled}/{slots}</strong><span>slots filled</span></div>
+          <div><strong className="mono">{slots - filled}</strong><span>open</span></div>
+        </div>
+        <div className="coverage-detail">
+          <div className="coverage-track" aria-hidden="true">
+            <span style={{ width: slots ? `${(filled / slots) * 100}%` : "0%" }} />
+          </div>
+          <p className="muted">Filled slots use server-confirmed assignments. Times in {org.timezone}.</p>
+          {late.size > 0 && (
+            <p className="muted">Late shifts held: {[...late].map(([id, n]) => `${nameOf(org, id)} ${n}`).join(", ")}</p>
+          )}
+        </div>
+      </div>
+      <div className="schedule-actions">
+        <div className="filters" role="group" aria-label="Filter shifts">
         <button className="btn small" type="button" aria-pressed={roleFilter === "all"} onClick={() => setRoleFilter("all")}>All roles</button>
         {org.roles.map((role) => (
           <button key={role} className="btn small" type="button" aria-pressed={roleFilter === role} onClick={() => setRoleFilter(role)}>
@@ -94,8 +112,9 @@ export function Schedule() {
         <button className="btn small" type="button" aria-pressed={onlyOpen} onClick={() => setOnlyOpen((v) => !v)}>
           Open only
         </button>
+        </div>
+        {me.kind === "manager" && <NewShift monday={monday} />}
       </div>
-      {me.kind === "manager" && <NewShift monday={monday} />}
       {inWeek.length === 0 ? (
         <div className="empty">
           <h2>No shifts this week</h2>
@@ -110,13 +129,25 @@ export function Schedule() {
           <button className="btn small" type="button" onClick={() => { setRoleFilter("all"); setOnlyOpen(false); }}>Clear filters</button>
         </div>
       ) : (
-        <div ref={gridRef} className="grid" role="region" aria-label="Weekly schedule grid. Use arrow keys to move between shifts.">
+        <>
+          <div className="day-jump" role="group" aria-label="Jump to a day">
+            {days.map((day) => (
+              <button key={day} className="btn" type="button" aria-label={`Jump to ${dayLabel(day)}`} onClick={() => jumpToDay(day)}>
+                <span>{dayName(day)}</span>
+                <strong className="mono">{new Date(day).getUTCDate()}</strong>
+              </button>
+            ))}
+          </div>
+          <div ref={gridRef} className="grid" role="region" aria-label="Weekly schedule. Use arrow keys to move between shifts.">
           {days.map((day, dayIndex) => {
             const today = dayColumns[dayIndex];
             return (
-              <section key={day} className="day" aria-label={dayLabel(day)}>
-                <h2>{dayLabel(day)}</h2>
-                {today.length === 0 && <p className="muted">No shifts</p>}
+              <section key={day} className="day" aria-labelledby={`schedule-day-${day}`}>
+                <h2 id={`schedule-day-${day}`} tabIndex={-1}>
+                  <span className="weekday">{dayName(day)}</span>
+                  <span className="date-number">{dayLabel(day).slice(4)}</span>
+                </h2>
+                {today.length === 0 && <p className="muted day-empty">No shifts</p>}
                 {today.map(([id, shift], shiftIndex) => (
                   <ShiftCard
                     key={id}
@@ -134,7 +165,8 @@ export function Schedule() {
               </section>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

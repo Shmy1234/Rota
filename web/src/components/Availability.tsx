@@ -162,7 +162,10 @@ export function Availability() {
   return (
     <section aria-labelledby="avail-title">
       <div className="toolbar">
-        <h1 id="avail-title">Availability</h1>
+        <div>
+          <p className="eyebrow">Weekly hours</p>
+          <h1 id="avail-title">Availability</h1>
+        </div>
         <div className="row">
           {me.kind === "manager" && (
             <select aria-label="Staff member" value={personId} onChange={(e) => setPersonId(e.target.value)}>
@@ -176,7 +179,7 @@ export function Availability() {
           </div>
         </div>
       </div>
-      <p className="muted">Works offline. Add up to 4 non-overlapping windows per day; the newest edit wins when devices merge. Times are {org.timezone}.</p>
+      <p className="muted page-note">Works offline. Add up to 4 non-overlapping windows per day; the newest edit wins when devices merge. Times are {org.timezone}.</p>
       <ul className="plain list" key={`${week}-${personId}`}>
         {days.map((day) => <Row key={day} personId={personId} day={day} />)}
       </ul>

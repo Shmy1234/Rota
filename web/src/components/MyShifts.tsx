@@ -78,6 +78,7 @@ export function MyShifts() {
 
   return (
     <section aria-labelledby="mine-title">
+      <p className="eyebrow">Personal schedule</p>
       <h1 id="mine-title">My shifts</h1>
       <div className="summary">
         <div className="row">

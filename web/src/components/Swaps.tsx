@@ -24,7 +24,10 @@ export function Swaps() {
   return (
     <section aria-labelledby="swaps-title">
       <div className="toolbar">
-        <h1 id="swaps-title">Swap requests</h1>
+        <div>
+          <p className="eyebrow">Shift exchange</p>
+          <h1 id="swaps-title">Swap requests</h1>
+        </div>
         {relevant.length > 0 && (
           <div className="filters" role="group" aria-label="Filter swap requests">
             <button className="btn small" type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
