@@ -33,6 +33,7 @@ export function Demo() {
   const [error, setError] = useState("");
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState(0);
   const rigRef = useRef<Rig | undefined>(undefined);
   const say = useCallback((line: string) => setLog((lines) => [...lines, line]), []);
 
@@ -40,6 +41,7 @@ export function Demo() {
     setError("");
     setRig(undefined);
     setLog([]);
+    setPhase(0);
     try {
       rigRef.current?.manager.close();
       const built = await buildRig();
@@ -63,11 +65,12 @@ export function Demo() {
 
   const { org, cal, dee, manager, shiftId } = rig;
   const run = async (work: () => Promise<void>) => { setBusy(true); try { await work(); } finally { setBusy(false); } };
-  const goOffline = () => run(async () => { cal.setOnline(false); dee.setOnline(false); say("Both phones lose signal. Everyone can still read and edit locally."); });
+  const goOffline = () => run(async () => { cal.setOnline(false); dee.setOnline(false); say("Both phones lose signal. Everyone can still read and edit locally."); setPhase(1); });
   const claimBoth = () => run(async () => {
     await cal.submit({ type: "claim_shift", payload: { shiftId, personId: "p03" } });
     await dee.submit({ type: "claim_shift", payload: { shiftId, personId: "p04" } });
     say("Cal and Dee both claim the only slot. Each sees it as pending, not confirmed, because the server has not checked it.");
+    setPhase(2);
   });
   const reconnect = (first: Device, second: Device) => run(async () => {
     for (const device of [first, second]) {
@@ -80,20 +83,19 @@ export function Demo() {
     }
     await manager.sync();
     say("Exactly one assignment exists on the server. Both phones now show the same schedule.");
+    setPhase(3);
   });
-  const outcomes = [cal, dee].map((device) => device.status(1).status);
-  const finished = outcomes.every((status) => status === "confirmed" || status === "rejected");
 
   return (
     <section aria-labelledby="demo-title">
       <h1 id="demo-title">Two phones, one last slot</h1>
       <p className="lede">Cal and Dee both claim the same single-person shift while offline. Watch the server decide.</p>
       <ol className="steps">
-        <li><button className="btn" disabled={busy || finished} onClick={() => void goOffline()}>1. Take both phones offline</button></li>
-        <li><button className="btn" disabled={busy || finished} onClick={() => void claimBoth()}>2. Both claim the shift</button></li>
+        <li><button className="btn" disabled={busy || phase !== 0} onClick={() => void goOffline()}>1. Take both phones offline</button></li>
+        <li><button className="btn" disabled={busy || phase !== 1} onClick={() => void claimBoth()}>2. Both claim the shift</button></li>
         <li className="row">
-          <button className="btn primary" disabled={busy || finished} onClick={() => void reconnect(cal, dee)}>3. Reconnect Cal first</button>
-          <button className="btn primary" disabled={busy || finished} onClick={() => void reconnect(dee, cal)}>3. Reconnect Dee first</button>
+          <button className="btn primary" disabled={busy || phase !== 2} onClick={() => void reconnect(cal, dee)}>3. Reconnect Cal first</button>
+          <button className="btn primary" disabled={busy || phase !== 2} onClick={() => void reconnect(dee, cal)}>3. Reconnect Dee first</button>
         </li>
         <li><button className="btn" disabled={busy} onClick={() => void start()}>Reset with a new shift</button></li>
       </ol>
