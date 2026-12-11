@@ -98,7 +98,9 @@ label.check { display: flex; align-items: center; gap: 6px; font-size: 14px; col
 .row-card > * { min-width: 0; max-width: 100%; }
 .row-card.ghost { border-style: dashed; border-color: var(--warn); background: var(--warn-tint); }
 .row-card.avail { justify-content: flex-start; align-items: flex-start; }
-.row-card.avail > label:first-child { min-width: 120px; }
+.row-card.avail > label:first-child { min-width: 120px; padding-top: 6px; }
+.avail-windows { flex: 1 1 260px; display: grid; gap: 8px; min-width: 0; }
+.avail-win-row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .activity { position: sticky; top: 64px; }
 .activity li { padding: 5px 0; border-bottom: 1px solid var(--surface2); font-size: 13px; overflow-wrap: anywhere; }
 .activity li:last-child { border-bottom: 0; }
