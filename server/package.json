@@ -1,0 +1,11 @@
+{
+  "name": "@rota/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rota/core": "*",
+    "@rota/sync": "*",
+    "fastify": "^5.0.0"
+  }
+}
