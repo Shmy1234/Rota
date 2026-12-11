@@ -192,3 +192,30 @@ test("a journaled store replays its events into the same log and outcomes", asyn
   assert.deepEqual(await restored.ledger.state(), await ledger.state());
   assert.deepEqual(await restored.ledger.submit("m1", "dm", [batch[0]]), [first[0]]);
 });
+
+test("empty batches bind the device and out-of-order or duplicate batch sequences are refused", async () => {
+  const { ledger } = makeLedger();
+  assert.deepEqual(await ledger.submit("p1", "d1", []), []);
+  await assert.rejects(ledger.submit("p2", "d1", []), DeviceBoundError);
+  await assert.rejects(ledger.submit("m1", "dm", [createShift(2), claim(1, "p1")]), SequenceGapError);
+  await assert.rejects(ledger.submit("m1", "dm", [createShift(1), createShift(1)]), SequenceGapError);
+  assert.equal((await ledger.read(99, 10)).head, 0);
+  assert.deepEqual((await ledger.read(99, 10)).entries, []);
+});
+
+test("journal replay preserves multi-client rejections, idempotency, and device bindings", async () => {
+  const events = [];
+  const journal = { events: [], append: (event) => events.push(structuredClone(event)) };
+  const { ledger } = makeLedger({ store: memoryLedgerStore(journal) });
+  await ledger.submit("m1", "dm", [createShift(1)]);
+  const c1 = await ledger.submit("p1", "d1", [claim(1, "p1")]);
+  const p2Claim = claim(1, "p2");
+  const c2 = await ledger.submit("p2", "d2", [p2Claim]);
+  assert.equal(c1[0].outcome, "confirmed");
+  assert.deepEqual([c2[0].outcome, c2[0].reason], ["rejected", "capacity_full"]);
+
+  const restored = makeLedger({ store: memoryLedgerStore({ events, append: () => undefined }) }).ledger;
+  assert.deepEqual(await restored.state(), await ledger.state());
+  assert.deepEqual(await restored.submit("p2", "d2", [p2Claim]), c2);
+  await assert.rejects(restored.submit("p1", "d2", []), DeviceBoundError);
+});
