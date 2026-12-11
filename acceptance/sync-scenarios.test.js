@@ -19,11 +19,10 @@ import {
   shiftOperation,
   template,
 } from "./support/fixture.js";
-import { pendingUntil } from "./support/pending.js";
 
-const pending = (timeout = 60_000) => pendingUntil("Milestone 1", { timeout });
+const SCENARIO_TIMEOUT = { timeout: 60_000 };
 
-test("an offline claim stays pending until the ledger confirms it", pending(), async () => {
+test("an offline claim stays pending until the ledger confirms it", SCENARIO_TIMEOUT, async () => {
   const { staff } = await withCloseShift(["p03"]);
   const [cal] = staff;
   cal.faults.online = false;
@@ -48,7 +47,7 @@ function assertOnlyPending(device, clientSeq) {
   assert.deepEqual(view.local.assignments, []);
 }
 
-test("two offline claims for the last slot confirm exactly one", pending(), async () => {
+test("two offline claims for the last slot confirm exactly one", SCENARIO_TIMEOUT, async () => {
   const { staff, ledger, manager } = await withCloseShift(["p03", "p04"]);
   for (const device of staff) device.faults.online = false;
   const receipts = [];
@@ -68,7 +67,7 @@ test("two offline claims for the last slot confirm exactly one", pending(), asyn
   assertConverged([...staff, manager], await ledger.state(), "last slot");
 });
 
-test("resubmitting after a lost response changes nothing", pending(), async () => {
+test("resubmitting after a lost response changes nothing", SCENARIO_TIMEOUT, async () => {
   const { staff, ledger } = await withCloseShift(["p03"]);
   const [cal] = staff;
   cal.faults.loseNextResponse = true;
@@ -90,7 +89,7 @@ test("resubmitting after a lost response changes nothing", pending(), async () =
   assert.deepEqual(normalize(await readWholeLog(ledger)), before);
 });
 
-test("pending operations survive a replica restart", pending(), async () => {
+test("pending operations survive a replica restart", SCENARIO_TIMEOUT, async () => {
   const { sync, device } = await withCloseShift([]);
   const store = sync.memoryReplicaStore();
   const first = await device("p03", { store, clientId: "phone-p03" });
@@ -108,7 +107,7 @@ test("pending operations survive a replica restart", pending(), async () => {
   assert.deepEqual(statuses, ["accepted", "confirmed", "accepted"]);
 });
 
-test("a causally later edit wins despite clock skew", pending(), async () => {
+test("a causally later edit wins despite clock skew", SCENARIO_TIMEOUT, async () => {
   const { device, ledger } = await engineWorld();
   const manager = await device(MANAGER_ID, { skewMs: 120 * MINUTE_MS });
   const cal = await device("p03", { skewMs: -120 * MINUTE_MS });
@@ -179,7 +178,7 @@ async function swapAfterUnassign() {
   return { outcome: { status, reason }, state: normalize(await ledger.state()) };
 }
 
-test("a swap is accepted atomically or not at all", pending(), async () => {
+test("a swap is accepted atomically or not at all", SCENARIO_TIMEOUT, async () => {
   const acceptFirst = await swapRace(["p04", "p03"]);
   assert.deepEqual(acceptFirst.statuses, { accept: "confirmed", withdraw: "rejected" });
   assert.equal(acceptFirst.reasons.withdraw, "swap_closed");
@@ -199,7 +198,7 @@ test("a swap is accepted atomically or not at all", pending(), async () => {
   assert.equal(unassigned.state.swaps.w1.status, "open");
 });
 
-test("an exclusive action on a started shift is rejected", pending(), async () => {
+test("an exclusive action on a started shift is rejected", SCENARIO_TIMEOUT, async () => {
   const { world, device, ledger } = await engineWorld();
   const manager = await device(MANAGER_ID);
   const start = minuteInstant(START_MS + 30 * MINUTE_MS);
@@ -257,7 +256,7 @@ async function reasonScene() {
   return scene;
 }
 
-test("each broken rule is rejected with its own reason", pending(), async () => {
+test("each broken rule is rejected with its own reason", SCENARIO_TIMEOUT, async () => {
   const { device } = await reasonScene();
   const cal = await device("p03");
   await cal.sync();
@@ -270,7 +269,7 @@ test("each broken rule is rejected with its own reason", pending(), async () => 
   assert.deepEqual(outcomes, REASON_SCENARIO);
 });
 
-test("operations from one device are processed in the order made", pending(), async () => {
+test("operations from one device are processed in the order made", SCENARIO_TIMEOUT, async () => {
   const { device, ledger } = await engineWorld();
   const manager = await device(MANAGER_ID);
   manager.faults.online = false;

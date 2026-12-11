@@ -5,7 +5,6 @@ import { normalize, readWholeLog } from "./support/devices.js";
 import { engineHistory, loadSync } from "./support/engine.js";
 import { engineOrg } from "./support/fixture.js";
 import { hardConstraintViolations } from "./support/invariants.js";
-import { pendingUntil } from "./support/pending.js";
 import { baseSeed, createRandom } from "./support/random.js";
 import {
   latestRegisterValues,
@@ -17,9 +16,9 @@ const HISTORIES = 200;
 const REPLAYED_HISTORIES = 40;
 const AUDITED_HISTORIES = 50;
 
-const pending = (timeout = 120_000) => pendingUntil("Milestone 1", { timeout });
+const ENGINE_TIMEOUT = { timeout: 120_000 };
 
-test("replicas converge to the ledger after randomized offline histories", pending(), async () => {
+test("replicas converge to the ledger after randomized offline histories", ENGINE_TIMEOUT, async () => {
   const sync = await loadSync();
   for (let index = 0; index < HISTORIES; index += 1) {
     const seed = baseSeed() + index;
@@ -28,7 +27,7 @@ test("replicas converge to the ledger after randomized offline histories", pendi
   }
 });
 
-test("the ledger never confirms a state that breaks a hard constraint", pending(), async () => {
+test("the ledger never confirms a state that breaks a hard constraint", ENGINE_TIMEOUT, async () => {
   const sync = await loadSync();
   let confirmedAssignments = 0;
   for (let index = 0; index < HISTORIES; index += 1) {
@@ -42,7 +41,7 @@ test("the ledger never confirms a state that breaks a hard constraint", pending(
   assert.ok(confirmedAssignments >= HISTORIES, "too few assignments were confirmed to mean much");
 });
 
-test("non-exclusive edits merge identically in every delivery order", pending(), async () => {
+test("non-exclusive edits merge identically in every delivery order", ENGINE_TIMEOUT, async () => {
   const sync = await loadSync();
   for (let index = 0; index < REPLAYED_HISTORIES; index += 1) {
     const seed = baseSeed() + index;
@@ -64,7 +63,7 @@ async function assertOrderIndependent(sync, seed, exclusive, project) {
   }
 }
 
-test("every acknowledged edit survives unless a later edit overwrote it", pending(), async () => {
+test("every acknowledged edit survives unless a later edit overwrote it", ENGINE_TIMEOUT, async () => {
   const sync = await loadSync();
   for (let index = 0; index < AUDITED_HISTORIES; index += 1) {
     const seed = baseSeed() + index;
@@ -76,7 +75,7 @@ test("every acknowledged edit survives unless a later edit overwrote it", pendin
   }
 });
 
-test("the same seed reproduces the same ledger log", pending(), async () => {
+test("the same seed reproduces the same ledger log", ENGINE_TIMEOUT, async () => {
   const sync = await loadSync();
   const seed = baseSeed();
   const first = await engineHistory(sync, seed);
