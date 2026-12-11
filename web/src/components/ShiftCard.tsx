@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { Device } from "../device";
 import { holders, nameOf, timeRange, instantMs } from "../format";
-import type { Org, Person, Shift, State } from "../types";
-import type { Queued } from "../types";
+import type { Org, Person, Queued, Shift, State } from "../types";
 
 type Props = {
   shiftId: string;
@@ -13,6 +12,8 @@ type Props = {
   org: Org;
   device: Device;
   compact?: boolean;
+  cellKey?: string;
+  onNavigate?: (key: string) => boolean;
 };
 
 function availableFor(state: State, personId: string, shift: Shift): boolean {
@@ -20,7 +21,7 @@ function availableFor(state: State, personId: string, shift: Shift): boolean {
   return windows.some((w) => instantMs(w.start) <= instantMs(shift.start) && instantMs(w.end) >= instantMs(shift.end));
 }
 
-export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact }: Props) {
+export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact, cellKey, onNavigate }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState("");
   const held = holders(state, shiftId);
@@ -38,14 +39,36 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
     (person) => person.kind === "staff" && person.roles.includes(shift.role) && !held.includes(person.id),
   );
   const submit = (type: string, payload: Record<string, unknown>) => void device.submit({ type, payload });
+  const range = timeRange(shift);
+  const unavailHintId = `avail-hint-${shiftId}`;
+  const showUnavail = canClaim && !full && !availableFor(state, me.id, shift);
+  const pref = state.preferences[me.id]?.[shiftId];
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape" && confirming) {
+      event.preventDefault();
+      setConfirming(false);
+      return;
+    }
+    if (event.target === event.currentTarget && onNavigate && onNavigate(event.key)) {
+      event.preventDefault();
+    }
+  };
 
   return (
-    <article className={`shift ${shift.cancelled ? "cancelled" : ""} ${full ? "full" : ""}`} aria-label={`${shift.role} ${timeRange(shift)}`}>
+    <article
+      className={`shift ${shift.cancelled ? "cancelled" : ""} ${full ? "full" : ""}`}
+      tabIndex={compact ? undefined : 0}
+      data-shift-cell={cellKey}
+      onKeyDown={handleKeyDown}
+      aria-label={`${shift.role} ${range}, ${held.length} of ${shift.capacity} filled${shift.cancelled ? ", cancelled" : ""}`}
+    >
       <header>
-        <span className="mono time">{timeRange(shift)}</span>
+        <span className="mono time">{range}</span>
         <span className={`role r-${shift.role}`}>{shift.role}</span>
         {shift.undesirable && <span className="chip warnchip" title="Undesirable shift">late</span>}
-        <span className="mono cap" title="Filled / capacity">{held.length}/{shift.capacity}</span>
+        {pref && <span className="chip" title={`Preference: ${pref}`}>{pref}</span>}
+        <span className="mono cap" aria-label={`${held.length} of ${shift.capacity} slots filled`}>{held.length}/{shift.capacity}</span>
       </header>
       {shift.cancelled && <p className="muted">Cancelled</p>}
       <ul className="people">
@@ -54,7 +77,14 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
             {nameOf(org, id)}
             {leaving.has(id) && <em> · removal pending</em>}
             {me.kind === "manager" && !leaving.has(id) && !shift.cancelled && !compact && (
-              <button className="x" aria-label={`Unassign ${nameOf(org, id)}`} onClick={() => submit("unassign", { shiftId, personId: id })}>×</button>
+              <button
+                className="x"
+                type="button"
+                aria-label={`Unassign ${nameOf(org, id)} from ${shift.role} ${range}`}
+                onClick={() => submit("unassign", { shiftId, personId: id })}
+              >
+                ×
+              </button>
             )}
           </li>
         ))}
@@ -66,30 +96,64 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
         {held.length + ghost.length === 0 && !shift.cancelled && <li className="muted open">Open</li>}
       </ul>
       {canClaim && !full && (
-        <button className="btn primary small" onClick={() => submit("claim_shift", { shiftId, personId: me.id })}>
+        <button
+          className="btn primary small"
+          type="button"
+          aria-label={`Claim ${shift.role} ${range}`}
+          aria-describedby={showUnavail ? unavailHintId : undefined}
+          onClick={() => submit("claim_shift", { shiftId, personId: me.id })}
+        >
           Claim
         </button>
       )}
       {canClaim && full && <span className="muted">Full</span>}
-      {canClaim && !full && !availableFor(state, me.id, shift) && (
-        <p className="hint">You have not marked yourself available.</p>
+      {showUnavail && (
+        <p id={unavailHintId} className="hint">You have not marked yourself available.</p>
       )}
-      {me.kind === "staff" && claimPending && <p className="hint">Claim waiting for the server…</p>}
+      {me.kind === "staff" && claimPending && <p className="hint" role="status">Claim waiting for the server…</p>}
       {me.kind === "manager" && !shift.cancelled && !compact && (
         <div className="manage">
-          <select aria-label="Assign a person" value={picked} onChange={(event) => setPicked(event.target.value)}>
+          <select
+            aria-label={`Assign a person to ${shift.role} ${range}`}
+            value={picked}
+            onChange={(event) => setPicked(event.target.value)}
+          >
             <option value="">Assign…</option>
             {assignable.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
-          <button className="btn small" disabled={!picked} onClick={() => { submit("assign", { shiftId, personId: picked }); setPicked(""); }}>
+          <button
+            className="btn small"
+            type="button"
+            disabled={!picked}
+            onClick={() => { submit("assign", { shiftId, personId: picked }); setPicked(""); }}
+          >
             Assign
           </button>
           {cancelPending ? (
-            <span className="hint">Cancel pending…</span>
+            <span className="hint" role="status">Cancel pending…</span>
           ) : confirming ? (
-            <button className="btn danger small" onClick={() => { submit("cancel_shift", { shiftId }); setConfirming(false); }}>Confirm cancel</button>
+            <>
+              <button
+                className="btn danger small"
+                type="button"
+                aria-label={`Confirm cancel ${shift.role} ${range}`}
+                onClick={() => { submit("cancel_shift", { shiftId }); setConfirming(false); }}
+              >
+                Confirm cancel
+              </button>
+              <button className="btn small" type="button" onClick={() => setConfirming(false)}>
+                Keep
+              </button>
+            </>
           ) : (
-            <button className="btn small" onClick={() => setConfirming(true)}>Cancel shift</button>
+            <button
+              className="btn small"
+              type="button"
+              aria-label={`Cancel ${shift.role} ${range}`}
+              onClick={() => setConfirming(true)}
+            >
+              Cancel shift
+            </button>
           )}
         </div>
       )}

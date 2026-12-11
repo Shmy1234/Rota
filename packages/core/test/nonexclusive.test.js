@@ -159,3 +159,34 @@ test("applying an entry never changes the model it was applied to", () => {
   assert.equal(JSON.stringify(toState(before)), snapshot);
   assert.ok(Object.isFrozen(before));
 });
+
+test("availability accepts four adjacent windows and respects local timezone day boundaries", () => {
+  const four = [win("06:00", "10:00"), win("10:00", "14:00"), win("14:00", "18:00"), win("18:00", "22:00")];
+  const applied = applyNonExclusive(emptyModel(), ORG, entry("p1", "set_availability", { personId: "p1", date: DAY, windows: four }));
+  assert.equal(applied.ok, true);
+  assert.deepEqual(toState(applied.model).availability.p1[DAY], four);
+
+  const nyDay = "2030-01-07";
+  const nyEvening = [{ start: "2030-01-07T23:00:00Z", end: "2030-01-08T05:00:00Z" }];
+  assert.equal(
+    applyNonExclusive(emptyModel(), NEW_YORK, entry("p1", "set_availability", { personId: "p1", date: nyDay, windows: nyEvening })).ok,
+    true,
+  );
+  const nyPastMidnight = [{ start: "2030-01-07T23:00:00Z", end: "2030-01-08T05:01:00Z" }];
+  assert.equal(
+    rejection(emptyModel(), NEW_YORK, entry("p1", "set_availability", { personId: "p1", date: nyDay, windows: nyPastMidnight })),
+    "invalid",
+  );
+});
+
+test("concurrent availability edits at identical wallMs break ties by counter, clientId, and clientSeq", () => {
+  const a = entry("p1", "set_availability", { personId: "p1", date: DAY, windows: [win("06:00", "09:00")] },
+    { wallMs: 500, counter: 0, clientId: "d-a", clientSeq: 1 });
+  const b = entry("p1", "set_availability", { personId: "p1", date: DAY, windows: [win("09:00", "12:00")] },
+    { wallMs: 500, counter: 0, clientId: "d-b", clientSeq: 1 });
+  const c = entry("p1", "set_availability", { personId: "p1", date: DAY, windows: [win("12:00", "15:00")] },
+    { wallMs: 500, counter: 1, clientId: "d-a", clientSeq: 2 });
+  assert.deepEqual(toState(applyAll([a, b])).availability.p1[DAY], [win("09:00", "12:00")]);
+  assert.deepEqual(toState(applyAll([b, a])).availability.p1[DAY], [win("09:00", "12:00")]);
+  assert.deepEqual(toState(applyAll([c, b, a])).availability.p1[DAY], [win("12:00", "15:00")]);
+});

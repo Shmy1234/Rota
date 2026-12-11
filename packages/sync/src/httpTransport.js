@@ -7,12 +7,22 @@ export class HttpError extends Error {
   }
 }
 
+function tryParseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 async function call(fetchFn, url, init) {
   const response = await fetchFn(url, init);
   const text = await response.text();
-  const body = text ? JSON.parse(text) : undefined;
-  if (!response.ok) throw new HttpError(response.status, body?.error);
-  return body;
+  if (!response.ok) {
+    const body = text ? tryParseJson(text) : undefined;
+    throw new HttpError(response.status, body?.error);
+  }
+  return text ? JSON.parse(text) : undefined;
 }
 
 export function httpTransport({ baseUrl, token, fetch: fetchFn }) {

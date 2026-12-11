@@ -24,3 +24,35 @@ test("the demo week starts on the next Monday and every seeded assignment is con
   });
   assert.ok(open.length >= 14);
 });
+
+test("nextMonday advances strictly to the following Monday for every weekday", () => {
+  const expected = "2026-12-21T00:00:00.000Z";
+  for (let day = 14; day <= 20; day += 1) {
+    assert.equal(new Date(nextMonday(Date.UTC(2026, 11, day, 12, 30))).toISOString(), expected);
+  }
+});
+
+test("demo seed covers all seven days, leaves open shifts, and respects staff roles and hours", async () => {
+  const clock = { now: () => NOW };
+  const ledger = createLedger({ org, store: memoryLedgerStore(), clock });
+  await seedDemo({ ledger, org, clock });
+  const state = await ledger.state();
+  const days = new Set(Object.values(state.shifts).map((s) => s.start.slice(0, 10)));
+  const roles = new Set(Object.values(state.shifts).map((s) => s.role));
+  assert.equal(days.size, 7);
+  assert.deepEqual([...roles].sort(), ["barista", "cashier", "opener"]);
+
+  const minutesByPerson = new Map();
+  for (const { shiftId, personId } of state.assignments) {
+    assert.ok(!shiftId.endsWith("-close") && !shiftId.endsWith("-bar-pm"));
+    const shift = state.shifts[shiftId];
+    const person = org.people.find((p) => p.id === personId);
+    assert.ok(shift && person && person.kind === "staff" && person.roles.includes(shift.role));
+    const mins = (Date.parse(shift.end) - Date.parse(shift.start)) / 60_000;
+    minutesByPerson.set(personId, (minutesByPerson.get(personId) ?? 0) + mins);
+  }
+  for (const [personId, total] of minutesByPerson) {
+    const person = org.people.find((p) => p.id === personId);
+    assert.ok(total <= person.maxWeeklyMinutes);
+  }
+});

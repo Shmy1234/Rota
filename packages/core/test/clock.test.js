@@ -54,3 +54,32 @@ test("stamps order by wall clock, counter, client id by code unit, then client s
   assert.ok(compareStamps(stamp(1, 1, "a", 2), stamp(1, 1, "a", 1)) > 0);
   assert.equal(compareStamps(stamp(1, 1, "a", 1), stamp(1, 1, "a", 1)), 0);
 });
+
+test("compareStamps defines a strict total order across tie-break levels", () => {
+  const ordered = [
+    { hlc: { wallMs: 0, counter: 0 }, clientId: "A", clientSeq: 1 },
+    { hlc: { wallMs: 0, counter: 0 }, clientId: "A", clientSeq: 2 },
+    { hlc: { wallMs: 0, counter: 0 }, clientId: "AA", clientSeq: 1 },
+    { hlc: { wallMs: 0, counter: 0 }, clientId: "a", clientSeq: 1 },
+    { hlc: { wallMs: 0, counter: 1 }, clientId: "A", clientSeq: 1 },
+    { hlc: { wallMs: 1, counter: 0 }, clientId: "A", clientSeq: 1 },
+  ];
+  for (let i = 0; i < ordered.length; i += 1) {
+    assert.equal(compareStamps(ordered[i], ordered[i]), 0);
+    for (let j = i + 1; j < ordered.length; j += 1) {
+      assert.ok(compareStamps(ordered[i], ordered[j]) < 0);
+      assert.ok(compareStamps(ordered[j], ordered[i]) > 0);
+    }
+  }
+});
+
+test("receiveHlc preserves monotonicity when remote clock is equal or behind", () => {
+  const local = { wallMs: 5000, counter: 4 };
+  assert.deepEqual(receiveHlc(local, { wallMs: 5000, counter: 1 }, 5000), { wallMs: 5000, counter: 5 });
+  assert.deepEqual(receiveHlc(local, { wallMs: 5000, counter: 4 }, 1000), { wallMs: 5000, counter: 5 });
+  assert.deepEqual(receiveHlc(ZERO_HLC, ZERO_HLC, 0), { wallMs: 0, counter: 1 });
+  assert.throws(() => parseHlc({ wallMs: Number.NaN, counter: 0 }, "hlc"), ParseError);
+  assert.throws(() => parseHlc({ wallMs: Number.POSITIVE_INFINITY, counter: 0 }, "hlc"), ParseError);
+  assert.throws(() => parseHlc({ wallMs: 0, counter: -1 }, "hlc"), ParseError);
+  assert.deepEqual(parseHlc({ wallMs: 0, counter: 0 }, "hlc"), { wallMs: 0, counter: 0 });
+});

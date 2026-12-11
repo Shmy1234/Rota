@@ -1,27 +1,154 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  defaultAvailabilityPerson,
+  MAX_AVAILABILITY_WINDOWS,
+  spansEqual,
+  spansFromWindows,
+  toPayloadWindows,
+  validateSpans,
+} from "../availabilityLogic";
+import type { TimeSpan } from "../availabilityLogic";
 import { useApp, useSnapshot } from "../context";
-import { DAY_MS, dateOf, dayLabel, mondayOf, timeOf } from "../format";
+import { DAY_MS, dateOf, dayLabel, mondayOf } from "../format";
+
+function nextWindowDefaults(existing: readonly TimeSpan[]): TimeSpan {
+  const last = existing[existing.length - 1];
+  if (!last) return { from: "08:00", to: "18:00" };
+  if (last.to < "18:00") return { from: last.to, to: "18:00" };
+  if (last.to < "22:00") return { from: last.to, to: "22:00" };
+  return { from: "18:00", to: "22:00" };
+}
 
 function Row({ personId, day }: { personId: string; day: number }) {
   const { device } = useApp();
   const state = useSnapshot(device).view.local;
   const date = dateOf(day);
-  const window = state.availability[personId]?.[date]?.[0];
-  const [on, setOn] = useState(Boolean(window));
-  const [from, setFrom] = useState(window ? timeOf(window.start) : "08:00");
-  const [to, setTo] = useState(window ? timeOf(window.end) : "18:00");
+  const saved = spansFromWindows(state.availability[personId]?.[date]);
+  const savedKey = JSON.stringify(saved);
+  const [spans, setSpans] = useState<TimeSpan[]>(saved);
+
+  useEffect(() => {
+    setSpans(JSON.parse(savedKey) as TimeSpan[]);
+  }, [savedKey]);
+
+  const on = spans.length > 0;
+  const problem = validateSpans(spans);
+  const dirty = !spansEqual(spans, saved);
+  const errorId = `avail-err-${date}`;
+
+  const toggleDay = (checked: boolean) => {
+    setSpans(checked ? (saved.length > 0 ? saved : [{ from: "08:00", to: "18:00" }]) : []);
+  };
+
+  const updateSpan = (index: number, field: "from" | "to", value: string) => {
+    setSpans((current) => current.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)));
+  };
+
+  const addSpan = () => {
+    if (spans.length >= MAX_AVAILABILITY_WINDOWS) return;
+    setSpans((current) => [...current, nextWindowDefaults(current)]);
+  };
+
+  const removeSpan = (index: number) => {
+    setSpans((current) => current.filter((_, idx) => idx !== index));
+  };
+
   const save = () => {
-    const windows = on && to > from ? [{ start: `${date}T${from}:00Z`, end: `${date}T${to}:00Z` }] : [];
+    if (problem) return;
+    const windows = toPayloadWindows(date, spans);
     void device.submit({ type: "set_availability", payload: { personId, date, windows } });
   };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape" && dirty) {
+      event.preventDefault();
+      setSpans(saved);
+    } else if (event.key === "Enter" && !problem && dirty) {
+      event.preventDefault();
+      save();
+    }
+  };
+
+  const summary = saved.length > 0 ? `Saved ${saved.map((w) => `${w.from}–${w.to}`).join(", ")}` : "Not available";
+
   return (
-    <li className="row-card avail">
-      <label className="check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <strong>{dayLabel(day)}</strong></label>
-      <label>From<input type="time" value={from} disabled={!on} onChange={(e) => setFrom(e.target.value)} /></label>
-      <label>To<input type="time" value={to} disabled={!on} onChange={(e) => setTo(e.target.value)} /></label>
-      {on && to <= from && <span className="hint">End must be after start.</span>}
-      <button className="btn small" onClick={save} disabled={on && to <= from}>Save</button>
-      <span className="muted">{window ? `Saved ${timeOf(window.start)}–${timeOf(window.end)}` : "Not available"}</span>
+    <li className="row-card avail" onKeyDown={onKeyDown}>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={on}
+          aria-label={`Available on ${dayLabel(day)}`}
+          onChange={(e) => toggleDay(e.target.checked)}
+        />
+        <strong>{dayLabel(day)}</strong>
+      </label>
+      <div className="avail-windows">
+        {spans.map((span, index) => (
+          <div key={index} className="avail-win-row">
+            <label>
+              From
+              <input
+                type="time"
+                value={span.from}
+                aria-label={`${dayLabel(day)} window ${index + 1} start`}
+                aria-invalid={Boolean(problem)}
+                aria-describedby={problem ? errorId : undefined}
+                onChange={(e) => updateSpan(index, "from", e.target.value)}
+              />
+            </label>
+            <label>
+              To
+              <input
+                type="time"
+                value={span.to}
+                aria-label={`${dayLabel(day)} window ${index + 1} end`}
+                aria-invalid={Boolean(problem)}
+                aria-describedby={problem ? errorId : undefined}
+                onChange={(e) => updateSpan(index, "to", e.target.value)}
+              />
+            </label>
+            {spans.length > 1 && (
+              <button
+                className="btn small"
+                type="button"
+                aria-label={`Remove window ${index + 1} on ${dayLabel(day)}`}
+                onClick={() => removeSpan(index)}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+        <div className="row">
+          {on && spans.length < MAX_AVAILABILITY_WINDOWS && (
+            <button
+              className="btn small"
+              type="button"
+              aria-label={`Add availability window on ${dayLabel(day)}`}
+              onClick={addSpan}
+            >
+              + Window
+            </button>
+          )}
+          <button
+            className={`btn small ${dirty ? "primary" : ""}`}
+            type="button"
+            onClick={save}
+            disabled={Boolean(problem) || !dirty}
+          >
+            Save
+          </button>
+          {dirty && (
+            <button className="btn small" type="button" onClick={() => setSpans(saved)}>
+              Revert
+            </button>
+          )}
+          <span className="muted" role="status" aria-live="polite">
+            {dirty ? "Unsaved changes" : summary}
+          </span>
+        </div>
+        {problem && <span id={errorId} className="hint" role="alert">{problem}</span>}
+      </div>
     </li>
   );
 }
@@ -29,24 +156,27 @@ function Row({ personId, day }: { personId: string; day: number }) {
 export function Availability() {
   const { org, me } = useApp();
   const [week, setWeek] = useState(mondayOf(Date.now() + 7 * DAY_MS));
-  const [personId, setPersonId] = useState(me.id);
+  const [personId, setPersonId] = useState(() => defaultAvailabilityPerson(org, me));
   const days = Array.from({ length: 7 }, (_, i) => week + i * DAY_MS);
+
   return (
     <section aria-labelledby="avail-title">
       <div className="toolbar">
         <h1 id="avail-title">Availability</h1>
         <div className="row">
           {me.kind === "manager" && (
-            <select aria-label="Person" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+            <select aria-label="Staff member" value={personId} onChange={(e) => setPersonId(e.target.value)}>
               {org.people.filter((p) => p.kind === "staff").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           )}
-          <button className="btn small" aria-label="Previous week" onClick={() => setWeek(week - 7 * DAY_MS)}>←</button>
-          <span className="mono">{dayLabel(week)}</span>
-          <button className="btn small" aria-label="Next week" onClick={() => setWeek(week + 7 * DAY_MS)}>→</button>
+          <div className="row" role="group" aria-label="Availability week navigation">
+            <button className="btn small" type="button" aria-label="Previous week" onClick={() => setWeek(week - 7 * DAY_MS)}>←</button>
+            <span className="mono">{dayLabel(week)}</span>
+            <button className="btn small" type="button" aria-label="Next week" onClick={() => setWeek(week + 7 * DAY_MS)}>→</button>
+          </div>
         </div>
       </div>
-      <p className="muted">Works offline. The newest edit wins when devices merge. Times are {org.timezone}.</p>
+      <p className="muted">Works offline. Add up to 4 non-overlapping windows per day; the newest edit wins when devices merge. Times are {org.timezone}.</p>
       <ul className="plain list" key={`${week}-${personId}`}>
         {days.map((day) => <Row key={day} personId={personId} day={day} />)}
       </ul>

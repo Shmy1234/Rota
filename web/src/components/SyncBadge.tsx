@@ -5,7 +5,9 @@ import { useSnapshot } from "../context";
 function ago(at: number | undefined, now: number): string {
   if (at === undefined) return "not synced yet";
   const seconds = Math.max(0, Math.round((now - at) / 1000));
-  return seconds < 5 ? "synced just now" : `synced ${seconds} s ago`;
+  if (seconds < 5) return "synced just now";
+  if (seconds < 60) return `synced ${seconds} s ago`;
+  return `synced ${Math.floor(seconds / 60)} m ago`;
 }
 
 export function SyncBadge({ device, compact = false }: { device: Device; compact?: boolean }) {
@@ -15,21 +17,47 @@ export function SyncBadge({ device, compact = false }: { device: Device; compact
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
   const waiting = snap.view.pending.length;
+  const offline = snap.connection === "offline";
   const kind = snap.connection === "online" ? (snap.error ? "bad" : "ok") : "warn";
-  const label =
-    snap.connection === "offline" ? "Offline" : snap.connection === "unreachable" ? "Server unreachable"
-    : snap.syncing ? "Syncing…" : "Online";
+  const label = offline
+    ? "Offline"
+    : snap.connection === "unreachable"
+      ? "Server unreachable"
+      : snap.syncing
+        ? "Syncing…"
+        : "Online";
+
   return (
-    <div className="syncbadge" role="status" aria-live="polite">
-      <span className={`dot ${kind}`} aria-hidden="true" />
-      <strong>{label}</strong>
-      {!compact && snap.connection !== "offline" && <span className="muted">{ago(snap.lastSyncAt, now)}</span>}
-      <span className="chip mono" title="Exclusive actions waiting for the server">
-        {waiting} pending
+    <div className="syncbadge" aria-label="Sync status">
+      <span className="row" role="status" aria-live="polite" aria-atomic="true">
+        <span className={`dot ${kind}`} aria-hidden="true" />
+        <strong>{label}</strong>
+        <span className={`chip mono ${waiting > 0 ? "warnchip" : ""}`} title="Exclusive actions waiting for the server">
+          {waiting} pending
+        </span>
       </span>
-      <button className="btn small" onClick={() => device.setOnline(snap.connection === "offline")}>
-        {snap.connection === "offline" ? "Go online" : "Go offline"}
+      {!compact && !offline && <span className="muted">{ago(snap.lastSyncAt, now)}</span>}
+      {!compact && (
+        <button
+          className="btn small"
+          type="button"
+          disabled={offline || snap.syncing}
+          onClick={() => void device.sync()}
+          aria-label="Sync with server now"
+        >
+          Sync
+        </button>
+      )}
+      <button
+        className="btn small"
+        type="button"
+        aria-pressed={offline}
+        aria-label={offline ? "Go online and sync pending actions" : "Simulate offline mode"}
+        onClick={() => device.setOnline(offline)}
+      >
+        {offline ? "Go online" : "Go offline"}
       </button>
     </div>
   );

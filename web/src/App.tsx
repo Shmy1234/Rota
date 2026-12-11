@@ -21,10 +21,23 @@ const ROUTES = [
   { id: "availability", label: "Availability", staffOnly: false },
 ] as const;
 
+type Theme = "dark" | "light";
+
+function readTheme(): Theme {
+  const saved = localStorage.getItem("rota:theme");
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
 function readSession(): Session | undefined {
   const raw = localStorage.getItem("rota:session");
-  const session = raw ? (JSON.parse(raw) as Session) : undefined;
-  return session && Date.parse(session.expiresAt) > Date.now() ? session : undefined;
+  if (!raw) return undefined;
+  try {
+    const session = JSON.parse(raw) as Session;
+    return session && Date.parse(session.expiresAt) > Date.now() ? session : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function useRoute(): string {
@@ -37,13 +50,37 @@ function useRoute(): string {
   return route;
 }
 
-function Header({ children, theme, onTheme }: { children?: React.ReactNode; theme: string; onTheme: () => void }) {
+function Header({
+  nav,
+  controls,
+  theme,
+  onTheme,
+}: {
+  nav?: React.ReactNode;
+  controls?: React.ReactNode;
+  theme: Theme;
+  onTheme: () => void;
+}) {
   return (
-    <header className="topbar">
-      <a className="brand" href="#/schedule"><Logo /><span>Rota</span></a>
-      {children}
-      <button className="btn small" onClick={onTheme} aria-label="Toggle light and dark theme">{theme === "dark" ? "Light" : "Dark"}</button>
-    </header>
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <header className="topbar">
+        <a className="brand" href="#/schedule" aria-label="Rota home"><Logo /><span>Rota</span></a>
+        {nav}
+        <div className="topbar-right">
+          {controls}
+          <button
+            className="btn small"
+            type="button"
+            onClick={onTheme}
+            aria-pressed={theme === "light"}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          >
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+        </div>
+      </header>
+    </>
   );
 }
 
@@ -53,11 +90,13 @@ export function App() {
   const [org, setOrg] = useState<Org | undefined>();
   const [orgError, setOrgError] = useState(false);
   const [device, setDevice] = useState<Device | undefined>();
-  const [theme, setTheme] = useState(localStorage.getItem("rota:theme") ?? "dark");
+  const [theme, setTheme] = useState<Theme>(readTheme);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("rota:theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0f0a" : "#f5f7f2");
   }, [theme]);
 
   const loadOrg = () => { setOrgError(false); fetchOrg().then(setOrg).catch(() => setOrgError(true)); };
@@ -87,31 +126,70 @@ export function App() {
   if (route === "demo") {
     return (
       <>
-        <Header theme={theme} onTheme={toggleTheme}><nav className="tabs"><a href="#/schedule">App</a><a href="#/demo" aria-current="page">Two-phone demo</a></nav></Header>
-        <main className="page"><Demo /></main>
+        <Header
+          theme={theme}
+          onTheme={toggleTheme}
+          nav={
+            <nav className="tabs" aria-label="Primary">
+              <a href="#/schedule">App</a>
+              <a href="#/demo" aria-current="page">Two-phone demo</a>
+            </nav>
+          }
+        />
+        <main id="main-content" tabIndex={-1} className="page"><Demo /></main>
       </>
     );
   }
   if (orgError) {
-    return <main className="page"><div className="empty"><h2>Cannot reach the server</h2><p className="banner bad" role="alert">Start the demo with npm run demo, then retry.</p><button className="btn" onClick={loadOrg}>Retry</button></div></main>;
+    return (
+      <>
+        <Header theme={theme} onTheme={toggleTheme} />
+        <main id="main-content" tabIndex={-1} className="page">
+          <div className="empty">
+            <h1>Cannot reach the server</h1>
+            <p className="banner bad" role="alert">Start the demo with npm run demo, then retry.</p>
+            <button className="btn" type="button" onClick={loadOrg}>Retry</button>
+          </div>
+        </main>
+      </>
+    );
   }
-  if (!session) return <Login onLogin={signIn} />;
-  if (!ctx) return <main className="page"><p className="muted" role="status">Loading your schedule…</p></main>;
+  if (!session) return <Login onLogin={signIn} theme={theme} onTheme={toggleTheme} />;
+  if (!ctx) {
+    return (
+      <>
+        <Header theme={theme} onTheme={toggleTheme} />
+        <main id="main-content" tabIndex={-1} className="page">
+          <p className="muted" role="status" aria-live="polite">Loading your schedule…</p>
+        </main>
+      </>
+    );
+  }
 
   const routes = ROUTES.filter((r) => !r.staffOnly || ctx.me.kind === "staff");
   const current = routes.some((r) => r.id === route) ? route : "schedule";
   return (
     <Ctx.Provider value={ctx}>
-      <Header theme={theme} onTheme={toggleTheme}>
-        <nav className="tabs" aria-label="Sections">
-          {routes.map((r) => <a key={r.id} href={`#/${r.id}`} aria-current={r.id === current ? "page" : undefined}>{r.label}</a>)}
-          <a href="#/demo">Two-phone demo</a>
-        </nav>
-        <SyncBadge device={ctx.device} />
-        <span className="who">{ctx.me.name} <span className="muted">({ctx.me.kind})</span></span>
-        <button className="btn small" onClick={signOut}>Sign out</button>
-      </Header>
-      <main className="page withside">
+      <Header
+        theme={theme}
+        onTheme={toggleTheme}
+        nav={
+          <nav className="tabs" aria-label="Sections">
+            {routes.map((r) => <a key={r.id} href={`#/${r.id}`} aria-current={r.id === current ? "page" : undefined}>{r.label}</a>)}
+            <a href="#/demo">Two-phone demo</a>
+          </nav>
+        }
+        controls={
+          <>
+            <SyncBadge device={ctx.device} />
+            <span className="who" aria-label={`Signed in as ${ctx.me.name}, ${ctx.me.kind}`}>
+              {ctx.me.name} <span className="muted">({ctx.me.kind})</span>
+            </span>
+            <button className="btn small" type="button" onClick={signOut}>Sign out</button>
+          </>
+        }
+      />
+      <main id="main-content" tabIndex={-1} className="page withside">
         <div>
           {current === "schedule" && <Schedule />}
           {current === "mine" && <MyShifts />}
