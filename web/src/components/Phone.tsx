@@ -11,17 +11,28 @@ export function Phone({ device, person, org, shiftId }: { device: Device; person
   const shift = state.shifts[shiftId];
   const outcome = snap.view.rejected.find((item) => item.payload.shiftId === shiftId);
   const holder = snap.view.confirmed.assignments.filter((a) => a.shiftId === shiftId);
+  const confirmed = !outcome && holder.some((a) => a.personId === person.id);
+  const headingId = `phone-${person.id}`;
+  const stateClass = outcome ? "phone-bad" : confirmed ? "phone-ok" : "";
+
   return (
-    <div className="phone" aria-label={`${person.name}'s phone`}>
-      <div className="phonehead"><strong>{person.name}'s phone</strong><span className="mono muted">{device.clientId.slice(-8)}</span></div>
+    <section className={`phone ${stateClass}`} aria-labelledby={headingId}>
+      <div className="phonehead">
+        <h2 id={headingId}>{person.name}'s phone</h2>
+        <span className="mono muted" title="Device client id">{device.clientId.slice(-8)}</span>
+      </div>
       <SyncBadge device={device} compact />
       {shift ? (
         <ShiftCard shiftId={shiftId} shift={shift} state={state} pending={snap.view.pending} me={person} org={org} device={device} compact />
       ) : (
-        <p className="muted">Loading the schedule…</p>
+        <p className="muted" role="status">Loading the schedule…</p>
       )}
-      {outcome && <p className="banner bad" role="status">Rejected: {reasonText(outcome.reason)} <span className="mono">({outcome.reason})</span></p>}
-      {!outcome && holder.some((a) => a.personId === person.id) && <p className="banner ok" role="status">Confirmed by the server.</p>}
-    </div>
+      {outcome && (
+        <p className="banner bad" role="status">
+          Rejected: {reasonText(outcome.reason)} <span className="mono">({outcome.reason})</span>
+        </p>
+      )}
+      {confirmed && <p className="banner ok" role="status">Confirmed by the server.</p>}
+    </section>
   );
 }
