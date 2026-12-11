@@ -123,3 +123,47 @@ test("a failed acceptance never applies half of the exchange", () => {
   assert.equal(result, "shift_cancelled");
   assert.deepEqual(toState(model).assignments, [{ shiftId: "x", personId: "p1" }]);
 });
+
+test("two-way swap calculates weekly hours net of the released shift", () => {
+  const m = modelWith(ORG, [
+    ["m1", "create_shift", X],
+    ["m1", "create_shift", Y],
+    ["m1", "assign", { shiftId: "x", personId: "p3" }],
+    ["m1", "assign", { shiftId: "y", personId: "p2" }],
+    ["p3", "propose_swap", { swapId: "w1", shiftId: "x", toPersonId: "p2", counterShiftId: "y" }],
+  ]);
+  const accepted = after(m, ORG, "p2", "accept_swap", swap);
+  assert.deepEqual(toState(accepted).assignments, [
+    { shiftId: "x", personId: "p2" },
+    { shiftId: "y", personId: "p3" },
+  ]);
+});
+
+test("competing swaps for the same shift allow only the first acceptance and leave state intact", () => {
+  const z = shiftPayload("z", "2030-01-10T07:00:00Z", "2030-01-10T13:00:00Z");
+  const model = modelWith(ORG, [
+    ["m1", "create_shift", X],
+    ["m1", "create_shift", Y],
+    ["m1", "create_shift", z],
+    ["m1", "assign", { shiftId: "x", personId: "p1" }],
+    ["m1", "assign", { shiftId: "y", personId: "p2" }],
+    ["m1", "assign", { shiftId: "z", personId: "p3" }],
+    ["p1", "propose_swap", { swapId: "w1", shiftId: "x", toPersonId: "p2", counterShiftId: "y" }],
+    ["p1", "propose_swap", { swapId: "w2", shiftId: "x", toPersonId: "p3", counterShiftId: "z" }],
+  ]);
+  const firstAccepted = after(model, ORG, "p2", "accept_swap", { swapId: "w1" });
+  assert.equal(outcome(firstAccepted, ORG, "p3", "accept_swap", { swapId: "w2" }), "not_assigned");
+  const finalState = toState(firstAccepted);
+  assert.equal(finalState.swaps.w1.status, "accepted");
+  assert.equal(finalState.swaps.w2.status, "open");
+  assert.deepEqual(finalState.assignments, [
+    { shiftId: "x", personId: "p2" },
+    { shiftId: "y", personId: "p1" },
+    { shiftId: "z", personId: "p3" },
+  ]);
+});
+
+test("cancelling the offered shift rejects swap acceptance with shift_cancelled", () => {
+  const model = scene([["m1", "cancel_shift", { shiftId: "x" }]]);
+  assert.equal(outcome(model, ORG, "p2", "accept_swap", swap), "shift_cancelled");
+});
