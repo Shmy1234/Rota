@@ -14,7 +14,7 @@ export function Activity() {
   const visibleRejected = showAll ? orderedRejected : orderedRejected.slice(0, DEFAULT_REJECTIONS);
 
   return (
-    <aside className="panel activity" aria-labelledby="activity-title">
+    <aside className="activity" aria-labelledby="activity-title">
       <h2 id="activity-title">Sync activity</h2>
       {snap.connection === "offline" && (
         <p className="banner" role="status" aria-live="polite">
@@ -40,23 +40,25 @@ export function Activity() {
         </p>
       )}
       <section aria-labelledby="pending-heading">
-        <h3 id="pending-heading">Waiting for the server ({pending.length})</h3>
+        <h3 id="pending-heading"><span>Waiting for the server</span><span className="mono">{pending.length}</span></h3>
         {pending.length === 0 ? (
           <p className="muted">Nothing waiting. Exclusive actions such as claims show up here until confirmed.</p>
         ) : (
           <ul className="plain" aria-live="polite">
             {pending.map((item) => (
               <li key={item.clientSeq} className="pendingrow">
-                <span className="dot warn" aria-hidden="true" />{" "}
-                <span>{describeOperation(item.type, item.payload, state, org)}</span>
-                <span className="muted"> · pending <span className="mono">#{item.clientSeq}</span></span>
+                <span className="dot warn" aria-hidden="true" />
+                <div>
+                  <span>{describeOperation(item.type, item.payload, state, org)}</span>
+                  <span className="muted">Pending <span className="mono">#{item.clientSeq}</span></span>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
       <section aria-labelledby="rejected-heading">
-        <h3 id="rejected-heading">Rejected ({rejected.length})</h3>
+        <h3 id="rejected-heading"><span>Rejected</span><span className="mono">{rejected.length}</span></h3>
         {visibleRejected.length === 0 ? (
           <p className="muted">No rejected actions.</p>
         ) : (
@@ -64,10 +66,15 @@ export function Activity() {
             <ul className="plain" aria-live="polite">
               {visibleRejected.map((item) => (
                 <li key={item.clientSeq} className="rejectedrow">
-                  <span className="dot bad" aria-hidden="true" />{" "}
-                  <span>{describeOperation(item.type, item.payload, confirmed, org)}</span>
-                  <div className="muted">
-                    {reasonText(item.reason)} <span className="mono">({item.reason})</span>
+                  <span className="dot bad" aria-hidden="true" />
+                  <div>
+                    <span>{describeOperation(item.type, item.payload, confirmed, org)}</span>
+                    <span className="muted">
+                      {reasonText(item.reason)} <span className="mono">({item.reason})</span>
+                    </span>
+                    {item.reason === "capacity_full" && item.type === "claim_shift" && (
+                      <a href="#/schedule">Browse other shifts</a>
+                    )}
                   </div>
                 </li>
               ))}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchOrg } from "./api";
 import { Activity } from "./components/Activity";
+import { SkipLink } from "./components/SkipLink";
 import { Availability } from "./components/Availability";
 import { Demo } from "./components/Demo";
 import { Login } from "./components/Login";
@@ -63,8 +64,9 @@ function Header({
 }) {
   return (
     <>
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <SkipLink />
       <header className="topbar">
+        <div className="topbar-inner">
         <a className="brand" href="#/schedule" aria-label="Rota home"><Logo /><span>Rota</span></a>
         {nav}
         <div className="topbar-right">
@@ -78,6 +80,7 @@ function Header({
           >
             {theme === "dark" ? "Light" : "Dark"}
           </button>
+        </div>
         </div>
       </header>
     </>
@@ -96,7 +99,7 @@ export function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("rota:theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0f0a" : "#f5f7f2");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#20221e" : "#f6f4ef");
   }, [theme]);
 
   const loadOrg = () => { setOrgError(false); fetchOrg().then(setOrg).catch(() => setOrgError(true)); };
@@ -136,7 +139,7 @@ export function App() {
             </nav>
           }
         />
-        <main id="main-content" tabIndex={-1} className="page"><Demo /></main>
+        <main id="main-content" tabIndex={-1} className="page demo-page"><Demo /></main>
       </>
     );
   }
@@ -160,7 +163,7 @@ export function App() {
       <>
         <Header theme={theme} onTheme={toggleTheme} />
         <main id="main-content" tabIndex={-1} className="page">
-          <p className="muted" role="status" aria-live="polite">Loading your schedule…</p>
+          <div className="empty"><h1>Your schedule</h1><p className="muted" role="status">Loading your schedule…</p></div>
         </main>
       </>
     );
@@ -181,7 +184,6 @@ export function App() {
         }
         controls={
           <>
-            <SyncBadge device={ctx.device} />
             <span className="who" aria-label={`Signed in as ${ctx.me.name}, ${ctx.me.kind}`}>
               {ctx.me.name} <span className="muted">({ctx.me.kind})</span>
             </span>
@@ -190,6 +192,7 @@ export function App() {
         }
       />
       <main id="main-content" tabIndex={-1} className="page withside">
+        <div className="workspace-sync"><SyncBadge device={ctx.device} /></div>
         <div>
           {current === "schedule" && <Schedule />}
           {current === "mine" && <MyShifts />}
