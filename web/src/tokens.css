@@ -1,0 +1,82 @@
+:root {
+  color-scheme: dark;
+  --canvas: #20221e;
+  --surface: #292c26;
+  --surface-raised: #33372f;
+  --surface-inset: #22251f;
+  --text: #f3eee2;
+  --text-secondary: #d5cfc1;
+  --text-muted: #bdb8aa;
+  --border: #4b4d41;
+  --border-strong: #848575;
+  --brand: #a9d4b7;
+  --on-brand: #172a20;
+  --brand-hover: #c6e6d0;
+  --brand-subtle: #34463a;
+  --focus-ring: #e3b77e;
+  --success: #a6d6ad;
+  --success-surface: #303f32;
+  --warning: #f1c489;
+  --warning-surface: #41382a;
+  --danger: #ffb6ac;
+  --danger-surface: #452e29;
+  --danger-action: #a84233;
+  --on-danger: #fffaf6;
+  --info: #b6cdeb;
+  --offline: #e6c4a0;
+  --offline-surface: #40352c;
+  --role-barista: #b3c990;
+  --role-cashier: #eab393;
+  --role-opener: #acc6de;
+  --overlay: rgb(14 16 13 / 68%);
+  --shadow: 0 24px 60px rgb(10 12 9 / 30%);
+  --radius-small: 5px;
+  --radius: 8px;
+  --radius-large: 16px;
+  --font: Inter, system-ui, "Segoe UI", sans-serif;
+  --display: Georgia, "Times New Roman", serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f6f4ef;
+  --surface: #fffcf6;
+  --surface-raised: #f0ebe1;
+  --surface-inset: #eeece3;
+  --text: #252922;
+  --text-secondary: #41483e;
+  --text-muted: #555a50;
+  --border: #d5cfc2;
+  --border-strong: #8a8577;
+  --brand: #176a4c;
+  --on-brand: #fffdf7;
+  --brand-hover: #10543c;
+  --brand-subtle: #e2eee3;
+  --focus-ring: #90511d;
+  --success: #176a4c;
+  --success-surface: #e3eee2;
+  --warning: #805018;
+  --warning-surface: #faedda;
+  --danger: #942f27;
+  --danger-surface: #f8e4df;
+  --danger-action: #942f27;
+  --on-danger: #fffaf6;
+  --info: #3f5d81;
+  --offline: #834523;
+  --offline-surface: #f5e6da;
+  --role-barista: #546323;
+  --role-cashier: #963e24;
+  --role-opener: #425e83;
+  --overlay: rgb(30 32 26 / 58%);
+  --shadow: 0 24px 60px rgb(36 30 17 / 22%);
+}
+@supports (color: oklch(0% 0 0)) {
+  :root {
+    --brand: oklch(83.35% .060 154.75);
+    --brand-subtle: oklch(37.6% .032 153);
+  }
+  [data-theme="light"] {
+    --brand: oklch(46.52% .094 162.47);
+    --brand-subtle: oklch(93.7% .02 149);
+  }
+}

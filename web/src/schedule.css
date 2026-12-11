@@ -1,0 +1,169 @@
+.schedule-title { gap: 16px; margin-block-end: 24px; }
+.coverage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  border-block: 1px solid var(--border);
+  padding-block: 16px;
+  margin-block-end: 16px;
+}
+.coverage-totals { display: flex; gap: 16px; }
+.coverage-totals > div { display: grid; align-content: start; gap: 2px; padding-inline-end: 16px; border-inline-end: 1px solid var(--border); }
+.coverage-totals strong { color: var(--success); font-size: clamp(1.4rem, 1.2rem + 1.15vw, 2.1rem); line-height: 1.15; letter-spacing: -.065em; }
+.coverage-totals > div + div strong { color: var(--text); }
+.coverage-totals span, .coverage-detail { color: var(--text-secondary); font-size: .82rem; }
+.coverage-detail { flex: 1 1 min(100%, 260px); display: grid; gap: 4px; }
+.coverage-track {
+  overflow: hidden;
+  height: 6px;
+  max-width: 34rem;
+  margin-block-end: 4px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+.coverage-track span { display: block; height: 100%; background: var(--success); }
+.schedule-actions {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.schedule-actions .filters { margin: 0; }
+.newshift-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.day-jump { display: none; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.day { min-width: 0; background: var(--surface); }
+.day h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-height: 58px;
+  padding: 10px;
+  border-block-end: 1px solid var(--border);
+  background: var(--surface-raised);
+  scroll-margin-block-start: 12px;
+}
+.weekday { color: var(--text-muted); font-size: .78rem; font-weight: 650; }
+.date-number { font: 400 1.25rem/1.1 var(--display); white-space: nowrap; }
+.day-empty { padding: 12px; font-size: .875rem; }
+.shift {
+  --role-ink: var(--info);
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 12px 8px;
+  min-width: 0;
+  border-block-end: 1px solid var(--border);
+}
+.shift[data-role="barista"] { --role-ink: var(--role-barista); }
+.shift[data-role="cashier"] { --role-ink: var(--role-cashier); }
+.shift[data-role="opener"] { --role-ink: var(--role-opener); }
+.shift::before {
+  content: "";
+  position: absolute;
+  inset: 13px auto auto 0;
+  width: 3px;
+  height: 22px;
+  background: var(--role-ink);
+}
+.shift:focus-visible, .day h2:focus-visible { outline-offset: -3px; z-index: 1; }
+.shift:last-child { border-block-end: 0; }
+.shift.cancelled { color: var(--text-muted); background: var(--surface-inset); }
+.shift.cancelled .time { text-decoration: line-through; }
+.shift header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px;
+}
+.shift header .chip { justify-self: start; }
+.time { grid-column: 1 / -1; font-size: .875rem; font-weight: 700; }
+.cap { grid-column: 2; grid-row: 2; color: var(--text-muted); font-size: .8rem; }
+.role { justify-self: start; gap: 5px; font-weight: 600; }
+.role::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
+.r-barista { color: var(--role-barista); }
+.r-cashier { color: var(--role-cashier); }
+.r-opener { color: var(--role-opener); }
+.people { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.person {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.person.me { color: var(--success); font-weight: 700; }
+.person.ghost { border: 1px dashed var(--warning); background: var(--warning-surface); color: var(--warning); }
+.person.leaving { border-inline-start: 2px dashed var(--warning); }
+.person em { font-style: normal; font-size: .75rem; }
+.x {
+  margin-inline-start: auto;
+  min-width: 24px;
+  min-height: 24px;
+  border: 0;
+  border-radius: var(--radius-small);
+  color: var(--text-secondary);
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.x:hover { color: var(--danger); background: var(--danger-surface); }
+.open { font-size: .9rem; }
+.manage { display: flex; align-items: start; flex-wrap: wrap; gap: 5px; }
+.manage select { flex: 1 1 62px; min-height: 32px; padding: 2px 4px; font-size: .8rem; }
+.shift-cancel { flex-basis: 100%; }
+.shift-cancel .row { margin-block-start: 4px; }
+.shift .claim { justify-self: start; }
+@media (max-width: 1159px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-jump { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-block-end: 12px; }
+  .day-jump .btn { min-height: 48px; display: grid; gap: 2px; padding: 4px 0; font-size: .74rem; }
+  .day-jump strong { font-size: .93rem; }
+}
+@media (max-width: 640px) {
+  .coverage-totals > div:last-child { border-inline-end: 0; padding-inline-end: 0; }
+}
+@media (max-width: 540px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+  }
+  .day { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .day h2 { min-height: 0; padding: 12px; gap: 10px; }
+  .shift { padding: 14px 12px; }
+  .shift header { grid-template-columns: auto 1fr auto; }
+  .time { grid-column: 1; font-size: 1rem; }
+  .cap { grid-column: 3; grid-row: 1; }
+  .shift header .role { grid-column: 2; grid-row: 1; }
+  .person { min-height: 30px; font-size: .92rem; }
+  .x { min-width: 42px; min-height: 42px; }
+  .manage select { min-height: 44px; flex-basis: 90px; font-size: .9rem; }
+  .shift .claim { justify-self: stretch; }
+}
