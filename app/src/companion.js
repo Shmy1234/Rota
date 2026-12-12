@@ -30,6 +30,24 @@ function isOpen(state, person, now, waiting) {
   };
 }
 
+const SWAP_ACTIONS = ["propose_swap", "accept_swap", "decline_swap"];
+const swapOps = (operations) => operations.filter((operation) => SWAP_ACTIONS.includes(operation.type));
+
+function swapState(view, id, swap) {
+  const waiting = swapOps(view.pending).some((operation) => operation.payload.swapId === id);
+  if (waiting || !Object.hasOwn(view.confirmed.swaps, id)) return { state: "pending" };
+  if (swap.status !== "open") return { state: swap.status };
+  const rejected = swapOps(view.rejected).findLast((operation) => operation.payload.swapId === id);
+  return rejected ? { state: "rejected", reason: rejected.reason } : { state: "open" };
+}
+
+function readSwaps(view, person) {
+  const all = { ...view.local.swaps, ...view.confirmed.swaps };
+  const listed = (side) => Object.entries(all).filter(([, swap]) => swap[side] === person.id)
+    .map(([id, swap]) => ({ ...swap, id, ...swapState(view, id, swap) }));
+  return { outgoing: listed("fromPersonId"), incoming: listed("toPersonId") };
+}
+
 function readView(view, person, now) {
   const state = view.confirmed;
   const claims = claimsOf(view, person.id);
@@ -42,10 +60,11 @@ function readView(view, person, now) {
     pending: claims.pending.map((operation) => withShift(state, operation)).sort(byStart),
     confirmed: listed(mine),
     rejected: claims.rejected.map((operation) => withShift(state, operation)).reverse(),
+    swaps: readSwaps(view, person),
   };
 }
 
-export async function openCompanion({ personId, org, store, clock, newClientId }) {
+export async function openCompanion({ personId, org, store, clock, newClientId, newId }) {
   const saved = await store.load();
   const known = saved?.org ?? org;
   const person = known?.people.find((candidate) => candidate.id === personId);
@@ -53,6 +72,12 @@ export async function openCompanion({ personId, org, store, clock, newClientId }
   const replica = await createReplica({ clientId: saved?.clientId ?? newClientId(), actorId: personId, store, clock, org: known });
   const exclusive = serialize();
   const read = () => readView(replica.view(), person, clock.now());
+  const answer = (type, swapId) =>
+    exclusive(async () => {
+      const swap = read().swaps.incoming.find((item) => item.id === swapId);
+      if (!swap || !["open", "rejected"].includes(swap.state)) throw new Error(`${swapId} is not an open swap`);
+      return replica.submit({ type, payload: { swapId } });
+    });
 
   return Object.freeze({
     person,
@@ -62,6 +87,11 @@ export async function openCompanion({ personId, org, store, clock, newClientId }
         if (read().pending.some((item) => item.id === shiftId)) return undefined;
         return replica.submit({ type: "claim_shift", payload: { shiftId, personId } });
       }),
+    proposeSwap: (shiftId, toPersonId, counterShiftId) =>
+      exclusive(() => replica.submit({ type: "propose_swap",
+        payload: { swapId: newId(), shiftId, toPersonId, counterShiftId } })),
+    acceptSwap: (swapId) => answer("accept_swap", swapId),
+    declineSwap: (swapId) => answer("decline_swap", swapId),
     sync: (transport) =>
       exclusive(async () => {
         const waiting = read().pending;
