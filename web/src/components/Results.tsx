@@ -32,7 +32,7 @@ function SupportingResults() {
       <div><dt>measured · unit, server, web-logic</dt><dd>125 of 125 passing</dd></div>
       <div><dt>measured · companion, no device</dt><dd>1 of 1 passing</dd></div>
       <div><dt>measured · 200-history test</dt><dd>6.3 s <span>one run, Windows 11, Node 26.13.1; other work running, not CI</span></dd></div>
-      <div><dt>measured · Chrome + axe-core</dt><dd>0 of 28 checks <span>with axe WCAG 2.x A/AA violations or horizontal overflow; 1440 px and 375 px, dark and light</span></dd></div>
+      <div><dt>measured · Chrome + axe-core</dt><dd>0 of 28 checks <span>with axe WCAG 2.x A/AA violations or horizontal overflow; 1440 px and 375 px</span></dd></div>
     </dl>
   );
 }
