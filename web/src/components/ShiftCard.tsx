@@ -1,5 +1,6 @@
+import { claimStatus } from "../claimStatus";
 import { ActionSheet } from "./ActionSheet";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Device } from "../device";
 import { holders, nameOf, timeRange, instantMs, shiftLabel } from "../format";
 import type { Org, Person, Queued, Shift, State } from "../types";
@@ -17,11 +18,6 @@ type Props = {
   onNavigate?: (key: string) => boolean;
 };
 
-function availableFor(state: State, personId: string, shift: Shift): boolean {
-  const windows = state.availability[personId]?.[shift.start.slice(0, 10)] ?? [];
-  return windows.some((w) => instantMs(w.start) <= instantMs(shift.start) && instantMs(w.end) >= instantMs(shift.end));
-}
-
 export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact, cellKey, onNavigate }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
@@ -31,7 +27,6 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   const shiftRef = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState("");
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const unavailHintId = useId();
   const held = holders(state, shiftId);
   const mine = pending.filter((item) => item.payload.shiftId === shiftId);
   const ghost = mine.filter((item) => item.type === "claim_shift" || item.type === "assign");
@@ -39,16 +34,13 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   const claimPending = ghost.some((item) => item.payload.personId === me.id);
   const cancelPending = mine.some((item) => item.type === "cancel_shift");
   const full = held.length >= shift.capacity;
-  const iHold = held.includes(me.id);
-  const started = instantMs(shift.start) <= Date.now();
-  const qualified = me.roles.includes(shift.role);
-  const canClaim = me.kind === "staff" && !iHold && !claimPending && !shift.cancelled && !started && qualified;
+  const status = claimStatus(state, org, me, shiftId, pending, Date.now());
+  const canClaim = status === "available" || status === "unmarked";
   const assignable = org.people.filter(
     (person) => person.kind === "staff" && person.roles.includes(shift.role) && !held.includes(person.id),
   );
   const submit = (type: string, payload: Record<string, unknown>) => void device.submit({ type, payload });
   const range = timeRange(shift);
-  const showUnavail = canClaim && !full && !availableFor(state, me.id, shift);
   const pref = state.preferences[me.id]?.[shiftId];
 
   const overlap = claimOpen && state.assignments.some(({ shiftId: id, personId }) => {
@@ -141,7 +133,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           className="btn primary claim"
           type="button"
           aria-label={`Claim ${shift.role} ${range}`}
-          aria-describedby={showUnavail ? unavailHintId : undefined}
+          aria-describedby={status === "unmarked" && cellKey ? "schedule-availability" : undefined}
           onClick={() => { setClaimError(false); setClaimOpen(true); }}
         >
           Claim
@@ -155,7 +147,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           </div>
           <p>Your claim saves on this device and stays pending until the server checks it.</p>
           {!canClaim && !claimBusy && <p className="hint">This shift is no longer available for you to claim.</p>}
-          {showUnavail && <p className="hint">You have not marked yourself available.</p>}
+          {status === "unmarked" && <p className="hint">Outside your marked availability.</p>}
           {overlap && <p className="hint">This overlaps one of your confirmed shifts.</p>}
           {claimError && <p className="banner bad" role="alert">Could not save your claim. Try again.</p>}
           <div className="modal-actions">
@@ -165,10 +157,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           </div>
         </ActionSheet>
       )}
-      {canClaim && full && <span className="muted">Full</span>}
-      {showUnavail && (
-        <p id={unavailHintId} className="hint">You have not marked yourself available.</p>
-      )}
+      {status === "full" && <span className="muted">Full</span>}
       {me.kind === "staff" && claimPending && <p className="hint" role="status">Claim waiting for the server…</p>}
       {me.kind === "manager" && !shift.cancelled && !compact && (
         <div className="manage">

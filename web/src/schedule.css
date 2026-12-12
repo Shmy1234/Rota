@@ -8,21 +8,8 @@
   padding-block: 16px;
   margin-block-end: 16px;
 }
-.coverage-totals { display: flex; gap: 16px; }
-.coverage-totals > div { display: grid; align-content: start; gap: 2px; padding-inline-end: 16px; border-inline-end: 1px solid var(--border); }
-.coverage-totals strong { color: var(--success); font-size: clamp(1.4rem, 1.2rem + 1.15vw, 2.1rem); line-height: 1.15; letter-spacing: -.065em; }
-.coverage-totals > div + div strong { color: var(--text); }
-.coverage-totals span, .coverage-detail { color: var(--text-secondary); font-size: .82rem; }
+.coverage-detail { color: var(--text-secondary); font-size: .875rem; }
 .coverage-detail { flex: 1 1 min(100%, 260px); display: grid; gap: 4px; }
-.coverage-track {
-  overflow: hidden;
-  height: 6px;
-  max-width: 34rem;
-  margin-block-end: 4px;
-  border-radius: 4px;
-  background: var(--surface-raised);
-}
-.coverage-track span { display: block; height: 100%; background: var(--success); }
 .schedule-actions {
   display: flex;
   align-items: end;
@@ -60,24 +47,12 @@
 .date-number { font: 720 1.2rem/1.1 var(--display); white-space: nowrap; }
 .day-empty { padding: 12px; font-size: .875rem; }
 .shift {
-  --role-ink: var(--info);
   position: relative;
   display: grid;
-  gap: 8px;
-  padding: 12px 8px;
+  gap: 3px;
+  padding: 8px;
   min-width: 0;
   border-block-end: 1px solid var(--border);
-}
-.shift[data-role="barista"] { --role-ink: var(--role-barista); }
-.shift[data-role="cashier"] { --role-ink: var(--role-cashier); }
-.shift[data-role="opener"] { --role-ink: var(--role-opener); }
-.shift::before {
-  content: "";
-  position: absolute;
-  inset: 13px auto auto 0;
-  width: 3px;
-  height: 22px;
-  background: var(--role-ink);
 }
 .shift:focus-visible, .day h2:focus-visible { outline-offset: -3px; z-index: 1; }
 .shift:last-child { border-block-end: 0; }
@@ -104,9 +79,7 @@
   flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
-  padding: 2px 6px;
-  border-radius: var(--radius-small);
-  background: var(--surface-raised);
+  padding: 1px 0;
   color: var(--text-secondary);
   font-size: .85rem;
   overflow-wrap: anywhere;
@@ -144,9 +117,6 @@
   .day-jump .btn { min-height: 48px; display: grid; gap: 2px; padding: 4px 0; font-size: .74rem; }
   .day-jump strong { font-size: .93rem; }
 }
-@media (max-width: 640px) {
-  .coverage-totals > div:last-child { border-inline-end: 0; padding-inline-end: 0; }
-}
 @media (max-width: 540px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -157,7 +127,7 @@
   }
   .day { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .day h2 { min-height: 0; padding: 12px; gap: 10px; }
-  .shift { padding: 14px 12px; }
+  .shift { padding: 8px 12px; }
   .shift header { grid-template-columns: auto 1fr auto; }
   .time { grid-column: 1; font-size: 1rem; }
   .cap { grid-column: 3; grid-row: 1; }
