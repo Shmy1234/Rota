@@ -133,7 +133,7 @@ export function Schedule() {
           <div className="day-jump" role="group" aria-label="Jump to a day">
             {days.map((day) => (
               <button key={day} className="btn" type="button" aria-label={`Jump to ${dayLabel(day)}`} onClick={() => jumpToDay(day)}>
-                <span>{dayName(day)}</span>
+                <span>{dayName(day)}</span>{" "}
                 <strong className="mono">{new Date(day).getUTCDate()}</strong>
               </button>
             ))}
