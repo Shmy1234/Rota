@@ -20,9 +20,9 @@ Part-time staff change their availability every week, claim open shifts and swap
 
 ### Light theme and mobile layout
 
-| Light theme (1280 px desktop) | Mobile layout (375 px) |
+| Light theme (1440 px desktop) | Mobile layout (375 px) |
 |---|---|
-| ![Week grid in light theme at 1280 px](docs/images/schedule-desktop-light.png) | ![Week grid in dark theme at 375 px mobile width](docs/images/schedule-mobile-dark.png) |
+| ![Week grid in light theme at 1440 px](docs/images/schedule-desktop-light.png) | ![Week grid in dark theme at 375 px mobile width with an offline pending staff claim](docs/images/schedule-mobile-dark.png) |
 
 ## Architecture
 
@@ -71,7 +71,7 @@ npm run build
 | Concurrent claim race over HTTP (two offline clients, one slot) | exactly one confirmed, one rejected `capacity_full` | measured, in-process Fastify server | `node --test server/test/app.test.js` |
 | Unit, server and web-logic tests (core, sync, server, seed, web) | 125 of 125 passing | measured | `node --test packages server web` |
 | Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 160 of 160 passing (0 failures) | measured | `npm test` |
-| Responsive layout overflow check in headless Chrome (1280 px desktop dark/light & 375 px mobile on schedule and `#/demo`) | 0 px horizontal overflow (`scrollWidth <= innerWidth`) | measured, local Chrome against seeded server + Vite preview | Chrome DevTools Protocol check |
+| Responsive layout overflow and axe accessibility check in Chrome (1440 px desktop and 375 px mobile, dark and light themes across all views and `#/demo`) | 0 px horizontal overflow (`scrollWidth <= innerWidth`), 0 axe-core WCAG 2.2 AA violations across 34 view/theme/viewport checks | measured, local Chrome via Playwright + axe-core against seeded server + Vite preview | Playwright + axe-core verification script |
 
 No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
 

@@ -20,7 +20,7 @@ export function SyncBadge({ device, compact = false }: { device: Device; compact
 
   const waiting = snap.view.pending.length;
   const offline = snap.connection === "offline";
-  const kind = snap.connection === "online" ? (snap.error ? "bad" : "ok") : "warn";
+  const kind = offline ? "offline" : snap.error ? "bad" : "info";
   const label = offline
     ? "Offline"
     : snap.connection === "unreachable"
@@ -30,15 +30,15 @@ export function SyncBadge({ device, compact = false }: { device: Device; compact
         : "Online";
 
   return (
-    <div className="syncbadge" aria-label="Sync status">
-      <span className="row" role="status" aria-live="polite" aria-atomic="true">
+    <div className="syncbadge" data-connection={snap.connection} aria-label="Sync status">
+      <span className="sync-readout" role="status" aria-live="polite" aria-atomic="true">
         <span className={`dot ${kind}`} aria-hidden="true" />
         <strong>{label}</strong>
         <span className={`chip mono ${waiting > 0 ? "warnchip" : ""}`} title="Exclusive actions waiting for the server">
           {waiting} pending
         </span>
       </span>
-      {!compact && !offline && <span className="muted">{ago(snap.lastSyncAt, now)}</span>}
+      {!compact && <span className="muted sync-detail">{offline ? "Demo offline mode. Changes save on this device." : ago(snap.lastSyncAt, now)}</span>}
       {!compact && (
         <button
           className="btn small"
@@ -57,7 +57,7 @@ export function SyncBadge({ device, compact = false }: { device: Device; compact
         aria-label={offline ? "Go online and sync pending actions" : "Simulate offline mode"}
         onClick={() => device.setOnline(offline)}
       >
-        {offline ? "Go online" : "Go offline"}
+        {offline ? "Go online" : compact ? "Go offline" : "Simulate offline"}
       </button>
     </div>
   );

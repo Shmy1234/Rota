@@ -3,6 +3,7 @@ import { ApiError, login } from "../api";
 import { demoAccounts } from "../fixtureAccounts";
 import type { Session } from "../types";
 import { Logo } from "./Logo";
+import { SkipLink } from "./SkipLink";
 
 type Props = {
   onLogin: (session: Session) => void;
@@ -35,12 +36,12 @@ export function Login({ onLogin, theme, onTheme }: Props) {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <SkipLink />
       <main id="main-content" tabIndex={-1} className="login">
-        <div className="toolbar">
+        <div className="toolbar login-brand">
           <div className="row">
             <Logo />
-            <h1>Rota</h1>
+            <span className="wordmark">Rota</span>
           </div>
           <button
             className="btn small"
@@ -52,9 +53,12 @@ export function Login({ onLogin, theme, onTheme }: Props) {
             {theme === "dark" ? "Light" : "Dark"}
           </button>
         </div>
-        <p className="lede">Shift scheduling that keeps working offline and never shows a shift as confirmed until the server has checked it.</p>
+        <p className="eyebrow">Offline-first shift scheduling</p>
+        <h1>Sign in to Rota</h1>
+        <p className="lede">View your schedule and claim or swap shifts offline. Claims and swaps stay pending until the server responds.</p>
         <section className="panel" aria-labelledby="quick">
-          <h2 id="quick">Demo cafe: choose who to sign in as</h2>
+          <h2 id="quick">Try a demo account</h2>
+          <p className="muted">Demo cafe accounts with fixture passwords for local testing.</p>
           <div className="accounts">
             {demoAccounts.map((account) => (
               <button

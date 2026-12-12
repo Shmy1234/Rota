@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Device } from "../device";
 import { holders, nameOf, timeRange, instantMs } from "../format";
 import type { Org, Person, Queued, Shift, State } from "../types";
@@ -24,6 +24,8 @@ function availableFor(state: State, personId: string, shift: Shift): boolean {
 export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact, cellKey, onNavigate }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState("");
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const unavailHintId = useId();
   const held = holders(state, shiftId);
   const mine = pending.filter((item) => item.payload.shiftId === shiftId);
   const ghost = mine.filter((item) => item.type === "claim_shift" || item.type === "assign");
@@ -40,14 +42,18 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   );
   const submit = (type: string, payload: Record<string, unknown>) => void device.submit({ type, payload });
   const range = timeRange(shift);
-  const unavailHintId = `avail-hint-${shiftId}`;
   const showUnavail = canClaim && !full && !availableFor(state, me.id, shift);
   const pref = state.preferences[me.id]?.[shiftId];
+
+  const stopConfirming = () => {
+    setConfirming(false);
+    cancelRef.current?.focus();
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape" && confirming) {
       event.preventDefault();
-      setConfirming(false);
+      stopConfirming();
       return;
     }
     if (event.target === event.currentTarget && onNavigate && onNavigate(event.key)) {
@@ -58,6 +64,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   return (
     <article
       className={`shift ${shift.cancelled ? "cancelled" : ""} ${full ? "full" : ""}`}
+      data-role={shift.role}
       tabIndex={compact ? undefined : 0}
       data-shift-cell={cellKey}
       onKeyDown={handleKeyDown}
@@ -65,10 +72,10 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
     >
       <header>
         <span className="mono time">{range}</span>
+        <span className="mono cap" aria-label={`${held.length} of ${shift.capacity} slots filled`}>{held.length}/{shift.capacity}</span>
         <span className={`role r-${shift.role}`}>{shift.role}</span>
         {shift.undesirable && <span className="chip warnchip" title="Undesirable shift">late</span>}
         {pref && <span className="chip" title={`Preference: ${pref}`}>{pref}</span>}
-        <span className="mono cap" aria-label={`${held.length} of ${shift.capacity} slots filled`}>{held.length}/{shift.capacity}</span>
       </header>
       {shift.cancelled && <p className="muted">Cancelled</p>}
       <ul className="people">
@@ -97,7 +104,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
       </ul>
       {canClaim && !full && (
         <button
-          className="btn primary small"
+          className="btn primary claim"
           type="button"
           aria-label={`Claim ${shift.role} ${range}`}
           aria-describedby={showUnavail ? unavailHintId : undefined}
@@ -131,8 +138,19 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           </button>
           {cancelPending ? (
             <span className="hint" role="status">Cancel pending…</span>
-          ) : confirming ? (
-            <>
+          ) : (
+            <div className="shift-cancel">
+              <button
+                ref={cancelRef}
+                className="btn quiet small"
+                type="button"
+                aria-label={`Cancel ${shift.role} ${range}`}
+                aria-expanded={confirming}
+                onClick={() => setConfirming(!confirming)}
+              >
+                Cancel shift
+              </button>
+              {confirming && <div className="row">
               <button
                 className="btn danger small"
                 type="button"
@@ -141,19 +159,11 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
               >
                 Confirm cancel
               </button>
-              <button className="btn small" type="button" onClick={() => setConfirming(false)}>
+              <button className="btn small" type="button" onClick={stopConfirming}>
                 Keep
               </button>
-            </>
-          ) : (
-            <button
-              className="btn small"
-              type="button"
-              aria-label={`Cancel ${shift.role} ${range}`}
-              onClick={() => setConfirming(true)}
-            >
-              Cancel shift
-            </button>
+              </div>}
+            </div>
           )}
         </div>
       )}
