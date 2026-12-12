@@ -144,7 +144,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
                 ref={cancelRef}
                 className="btn quiet small"
                 type="button"
-                aria-label={`Cancel ${shift.role} ${range}`}
+                aria-label={`Cancel shift: ${shift.role} ${range}`}
                 aria-expanded={confirming}
                 onClick={() => setConfirming(!confirming)}
               >

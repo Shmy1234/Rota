@@ -66,10 +66,10 @@ export function Login({ onLogin, theme, onTheme }: Props) {
                 type="button"
                 className="btn account"
                 disabled={busy}
-                aria-label={`Sign in as ${account.name} (${account.kind})`}
+                aria-label={`Sign in as ${account.name} ${account.kind}`}
                 onClick={() => void attempt(account.username, account.password)}
               >
-                <strong>{account.name}</strong>
+                <strong>{account.name}</strong>{" "}
                 <span className="muted">{account.kind}</span>
               </button>
             ))}

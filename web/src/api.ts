@@ -14,17 +14,18 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export async function login(username: string, password: string): Promise<Session> {
+export async function login(username: string, password: string, signal?: AbortSignal): Promise<Session> {
   const body = await call<{ token: string; expiresAt: string; person: { id: string } }>("/v1/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username, password }),
+    signal,
   });
   return { token: body.token, personId: body.person.id, expiresAt: body.expiresAt };
 }
 
-export async function fetchOrg(): Promise<Org> {
-  return (await call<{ org: Org }>("/v1/org")).org;
+export async function fetchOrg(signal?: AbortSignal): Promise<Org> {
+  return (await call<{ org: Org }>("/v1/org", { signal })).org;
 }
 
 export async function fetchHead(token: string): Promise<number> {
