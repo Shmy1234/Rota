@@ -8,4 +8,12 @@ Verified on work/release-readiness with Node 26.13.1, Python 3.11, OR-Tools 9.14
 - npm run build passed. Offline Expo exports with --max-workers 1 produced Android and iOS Hermes bundles. No native device or airplane-mode run was available.
 - Local ZIP under artifacts/release includes source, web build and mobile exports. Install dependencies per README.md. No dependency caches, private environment or databases included.
 - Only protected edit is .github/workflows/verify.yml. Hosted CI and its protected-change approval remain outside local verification. No guard or acceptance edits. No push or deployment.
-- Refresh digests are process-local. Logout revokes renewal, and existing access tokens live until expiry. The fallback targets feasibility only. The demo uses synthetic availability and 35-hour weekly caps.
+- Logout revokes renewal, and existing access tokens live until expiry. The fallback targets feasibility only. The demo uses synthetic availability and 35-hour weekly caps.
+
+## Durable refresh sessions
+
+PostgreSQL and SQLite now rotate the SHA-256 digest with one conditional UPDATE. File journals use a sibling .sessions.sqlite database. Memory-only runs remain ephemeral.
+
+- All 17 focused Node tests passed with one worker and no skips (artifacts/session-pass.log). Two independent stores competed for one token. Tests covered reopening, logout, absolute expiry and native renewal with simulated storage.
+- HTTP smoke checks passed through three clean server processes each for SQLite and file journals. Login survived restart, rotation succeeded and both consumed and signed-out tokens were rejected after another restart.
+- This pass reused unchanged web and Expo builds for the local archive. No full suite rerun or device test.

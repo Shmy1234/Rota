@@ -56,14 +56,14 @@ export function buildApp({ config, org, ledger, auth, loggerStream }) {
   app.get("/v1/state", async () => ledger.state());
 
   app.post("/v1/auth/refresh", async (request, reply) => {
-    const session = auth.refresh(request.body?.refreshToken);
+    const session = await auth.refresh(request.body?.refreshToken);
     if (!session) return reply.code(401).send({ error: "invalid_refresh" });
     const { status, ...body } = session;
     return reply.header("cache-control", "no-store").send(body);
   });
 
   app.post("/v1/auth/logout", async (request, reply) => {
-    auth.logout(request.body?.refreshToken);
+    await auth.logout(request.body?.refreshToken);
     return reply.code(204).send();
   });
 

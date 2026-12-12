@@ -48,5 +48,5 @@ Small businesses and campus organizations need fair schedules despite unreliable
 ## Local release status
 - PostgreSQL 18 passed isolated HTTP and ledger tests, including restart and contested offline swaps. SQLite replica recovery and Jest Expo screens passed locally.
 - Manager generation uses one OR-Tools worker or bounded Python fallback. Confirmed assignments remain fixed. Review and atomic publish are available from the week grid.
-- Web and Expo renew sessions with single-use refresh tokens. Server process restarts clear refresh digests. See README.md for lifecycle and setup.
+- Web and Expo renew sessions with single-use refresh tokens. Durable stores retain refresh digests and absolute expiry across server restarts. See README.md for lifecycle and setup.
 - See PROGRESS.md for verification and device limitations. No deployment or hosted CI run is implied.

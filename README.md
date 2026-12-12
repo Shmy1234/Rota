@@ -133,5 +133,5 @@ The Python child uses one CP-SAT worker. Without OR-Tools it tries a bounded sea
 ## Local limits
 
 - Use a private fixture and a random TOKEN_SECRET of at least 32 bytes outside the demo. Set LEDGER_STORE=postgres and DATABASE_URL for PostgreSQL. DATA_FILE ending in .sqlite selects SQLite in file mode.
-- Access tokens expire after 12 hours. Refresh tokens rotate once per use with an absolute 30-day deadline. Logout revokes refresh. Issued access tokens remain valid until expiry. Refresh digests are process-local, so restarting requires signing in again at renewal. Web sessions use local storage. Mobile secrets use SecureStore.
+- Access tokens expire after 12 hours. Refresh tokens rotate once per use with an absolute 30-day deadline. Logout revokes refresh. Issued access tokens remain valid until expiry. PostgreSQL and SQLite keep SHA-256 refresh digests in rota_sessions alongside the ledger. A file journal uses a separate SQLite database at DATA_FILE.sessions.sqlite. Preserve that file across restarts. Memory-only runs lose sessions on exit. Web sessions use local storage. Mobile secrets use SecureStore.
 - The Expo exports are JavaScript bundles. Native builds and physical airplane-mode recovery remain unverified.

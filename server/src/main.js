@@ -1,3 +1,4 @@
+import { sqliteSessions } from "./sessions.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createLedger, memoryLedgerStore } from "@rota/sync";
@@ -29,7 +30,11 @@ async function main() {
   const store = await openStore(config);
   const ledger = createLedger({ org: fixture.org && { ...fixture.org, people: fixture.people }, store, clock });
   const org = { ...fixture.org, people: fixture.people.map(({ username, password, ...person }) => person) };
+  const file = config.dataFile;
+  const local = store.sessions ? undefined : sqliteSessions(
+    file && !file.endsWith(".sqlite") ? file + ".sessions.sqlite" : file);
   const auth = await createAuth({
+    sessions: store.sessions ?? local.sessions,
     people: fixture.people,
     secret: config.tokenSecret,
     clock,
@@ -40,6 +45,10 @@ async function main() {
     console.log(JSON.stringify({ msg: "demo seeded", ...seeded }));
   }
   const app = buildApp({ config, org, ledger, auth });
+  app.addHook("onClose", async () => {
+    local?.close();
+    await store.close?.();
+  });
   await app.listen({ host: config.host, port: config.port });
   const stop = () => app.close().then(() => process.exit(0));
   process.on("SIGTERM", stop);

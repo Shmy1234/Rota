@@ -1,3 +1,4 @@
+import { SESSION_SCHEMA, sessionQueries } from "../../src/sessions.js";
 import pg from "pg";
 
 const LEDGER_LOCK = 7_420_117;
@@ -61,13 +62,17 @@ export async function postgresLedgerStore({ connectionString, max = 4 }) {
   const client = await pool.connect();
   try {
     await client.query("SELECT pg_advisory_lock($1)", [LEDGER_LOCK]);
-    await client.query(SCHEMA);
+    await client.query(SCHEMA + SESSION_SCHEMA);
   } finally {
     await client.query("SELECT pg_advisory_unlock($1)", [LEDGER_LOCK]);
     client.release();
   }
   let queue = Promise.resolve();
   return Object.freeze({
+    sessions: sessionQueries((sql, params) => {
+      let index = 0;
+      return one(pool, sql.replaceAll("?", () => "$" + ++index), params);
+    }),
     transaction(work) {
       const run = queue.then(() => inTransaction(pool, work));
       queue = run.catch(() => undefined);
