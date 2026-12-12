@@ -3,7 +3,7 @@ import type { Replica, Transport } from "@rota/sync";
 import { fetchOrg, login } from "./api";
 import { demoAccounts } from "./fixtureAccounts";
 import { DAY_MS, dateOf, instantMs, mondayOf, nameOf, newId } from "./format";
-import type { Org, Shift } from "./types";
+import type { Org, Shift, State } from "./types";
 
 export const PHONES = ["p03", "p04"] as const;
 export type PhoneId = typeof PHONES[number];
@@ -26,17 +26,36 @@ async function open(personId: string, org: Org, signal: AbortSignal): Promise<Ph
   return { replica, transport };
 }
 
-function demoDate(shifts: Record<string, Shift>, now: number): string {
-  const latest = Object.values(shifts).reduce((end, shift) => Math.max(end, instantMs(shift.end)), now);
-  return dateOf(mondayOf(Math.max(now + 14 * DAY_MS, latest)) + 14 * DAY_MS);
+const DEMO_PREFIX = "demo-close";
+
+function busyWeek(state: State, monday: number): boolean {
+  return state.assignments.some(({ shiftId, personId }) => {
+    const shift = state.shifts[shiftId];
+    const start = instantMs(shift.start);
+    return (PHONES as readonly string[]).includes(personId) && !shift.cancelled && start >= monday && start < monday + 7 * DAY_MS;
+  });
+}
+
+function demoDate(state: State, now: number): string {
+  let monday = mondayOf(now) + 14 * DAY_MS;
+  while (busyWeek(state, monday)) monday += 7 * DAY_MS;
+  return dateOf(monday);
+}
+
+async function retireEarlierScenes(manager: Phone, now: number): Promise<void> {
+  const live = Object.entries(manager.replica.view().confirmed.shifts)
+    .filter(([id, shift]) => id.startsWith(DEMO_PREFIX) && !shift.cancelled && instantMs(shift.start) > now);
+  for (const [shiftId] of live) await manager.replica.submit({ type: "cancel_shift", payload: { shiftId } });
 }
 
 export async function openScene(signal: AbortSignal): Promise<Scene> {
   const org = await fetchOrg(signal);
   const [manager, cal, dee] = await Promise.all([open("m01", org, signal), ...PHONES.map((id) => open(id, org, signal))]);
   await manager.replica.sync(manager.transport);
-  const shiftId = newId("demo-close");
-  const date = demoDate(manager.replica.view().confirmed.shifts, Date.now());
+  await retireEarlierScenes(manager, Date.now());
+  await manager.replica.sync(manager.transport);
+  const shiftId = newId(DEMO_PREFIX);
+  const date = demoDate(manager.replica.view().confirmed, Date.now());
   const payload = { shiftId, role: "barista", start: date + "T19:00:00Z", end: date + "T22:00:00Z", capacity: 1, undesirable: true };
   await manager.replica.submit({ type: "create_shift", payload });
   await manager.replica.sync(manager.transport);
