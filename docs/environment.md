@@ -20,4 +20,5 @@ Every deploy-varying setting comes from these variables. Real values go in the g
 | `RANDOM_SEED` | required | `1234` | Reproduce offline histories and optimization experiments. |
 | `DATABASE_URL` | required | `postgresql://postgres:postgres@localhost:5432/rota` | Connect to the canonical PostgreSQL schedule. |
 | `TEST_DATABASE_URL` | optional (tests) | `postgresql://postgres:postgres@localhost:5432/rota_test` | Database the server acceptance tests reset and use; never the development database. |
+| `DATA_FILE` | optional | `data/rota.sqlite` | Durable ledger. A `.sqlite` path uses the SQLite store (WAL, synchronous FULL); any other path uses the fsynced NDJSON journal; unset keeps memory only. |
 | `ACCEPTANCE_RUN_PENDING` | optional (tests) | `0` | `1` runs pending acceptance tests for real instead of as expected failures (ADR 0001). |
