@@ -1,152 +1,125 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchOrg, login } from "../api";
-import { Device } from "../device";
-import { DAY_MS, dateOf, mondayOf, nameOf, newId, reasonText } from "../format";
-import { demoAccounts } from "../fixtureAccounts";
-import type { Org } from "../types";
+import { advance, openScene, PHONES, verdict } from "../demoScene";
+import type { Frame, PhoneId, Scene } from "../demoScene";
+import { dayLabel, instantMs, nameOf, timeRange } from "../format";
 import { Phone } from "./Phone";
+import { useDemoPlayback } from "./useDemoPlayback";
 
-type Rig = { org: Org; manager: Device; cal: Device; dee: Device; shiftId: string };
-const account = (id: string) => demoAccounts.find((a) => a.id === id)!;
-
-function closeRig(rig: Rig | undefined): void {
-  if (!rig) return;
-  rig.manager.close();
-  rig.cal.close();
-  rig.dee.close();
-}
-
-async function openDevice(personId: string, org: Org): Promise<Device> {
-  const { username, password } = account(personId);
-  const session = await login(username, password);
-  return Device.open({ token: session.token, personId, org, clientId: newId(`demo-${personId}`), autoSyncMs: 60_000 });
-}
-
-async function buildRig(): Promise<Rig> {
-  const org = await fetchOrg();
-  const [manager, cal, dee] = await Promise.all([openDevice("m01", org), openDevice("p03", org), openDevice("p04", org)]);
-  const day = mondayOf(Date.now()) + (21 + Math.floor(Math.random() * 14)) * DAY_MS;
-  const shiftId = newId("demo-close");
-  const date = dateOf(day);
-  const payload = { shiftId, role: "barista", start: `${date}T19:00:00Z`, end: `${date}T22:00:00Z`, capacity: 1, undesirable: true };
-  await manager.submit({ type: "create_shift", payload });
-  await manager.sync();
-  await Promise.all([cal.sync(), dee.sync()]);
-  return { org, manager, cal, dee, shiftId };
-}
+const descriptions: Record<Frame, [string, string]> = {
+  ready: ["Open shift", "Both phones have synced the same open shift."],
+  offline: ["Offline", "Both phones keep their latest schedule while disconnected from the server."],
+  pending: ["Claims queued", "Both phones have a pending claim. The confirmed slot is still open."],
+  firstVerdict: ["First server verdict", "The first phone has pulled the server's decision. The other phone is still offline."],
+  resolved: ["Reconciled", "Both phones have the same schedule."],
+};
 
 export function Demo() {
-  const [rig, setRig] = useState<Rig | undefined>();
-  const [error, setError] = useState("");
-  const [log, setLog] = useState<string[]>([]);
+  const [scene, setScene] = useState<Scene>();
+  const [frame, setFrame] = useState<Frame>("ready");
+  const [phones, setPhones] = useState<ReturnType<typeof verdict>[]>([]);
+  const [first, setFirst] = useState<PhoneId>("p03");
+  const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [phase, setPhase] = useState(0);
-  const rigRef = useRef<Rig | undefined>(undefined);
-  const say = useCallback((line: string) => setLog((lines) => [...lines, line]), []);
+  const [error, setError] = useState("");
+  const stepInFlight = useRef(false);
+  const setup = useRef<AbortController>(undefined);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const complete = frame === "resolved";
 
-  const start = useCallback(async () => {
+  const reset = useCallback(async () => {
+    setup.current?.abort();
+    const request = new AbortController();
+    setup.current = request;
+    setPlaying(false);
     setError("");
-    setRig(undefined);
-    setLog([]);
-    setPhase(0);
+    setScene(undefined);
+    setFrame("ready");
     try {
-      closeRig(rigRef.current);
-      rigRef.current = undefined;
-      const built = await buildRig();
-      rigRef.current = built;
-      setRig(built);
-      say("A new last-slot barista shift exists. Both phones have synced and show it as open.");
+      const built = await openScene(request.signal);
+      if (!request.signal.aborted) {
+        setPhones(PHONES.map((id) => verdict(built, id, "ready", "p03")));
+        setScene(built);
+      }
     } catch {
-      setError("Cannot reach the Rota server. Start it with npm run demo, then try again.");
+      if (!request.signal.aborted) setError("Cannot set up the demo. Start Rota with npm run demo, then select Reset.");
     }
-  }, [say]);
+  }, []);
 
   useEffect(() => {
-    void start();
-    return () => {
-      closeRig(rigRef.current);
-      rigRef.current = undefined;
-    };
-  }, [start]);
+    void reset();
+    return () => setup.current?.abort();
+  }, [reset]);
 
-  if (error) {
-    return (
-      <div className="empty">
-        <h1>Demo unavailable</h1>
-        <p className="banner bad" role="alert">{error}</p>
-        <button className="btn" type="button" onClick={() => void start()}>Try again</button>
-      </div>
-    );
-  }
-  if (!rig) return <p className="muted" role="status" aria-live="polite">Setting up three devices and a fresh shift…</p>;
-
-  const { org, cal, dee, manager, shiftId } = rig;
-  const run = async (work: () => Promise<void>) => { setBusy(true); try { await work(); } finally { setBusy(false); } };
-  const goOffline = () => run(async () => {
-    cal.setOnline(false);
-    dee.setOnline(false);
-    say("Both phones lose signal. Everyone can still read and edit locally.");
-    setPhase(1);
-  });
-  const claimBoth = () => run(async () => {
-    await cal.submit({ type: "claim_shift", payload: { shiftId, personId: "p03" } });
-    await dee.submit({ type: "claim_shift", payload: { shiftId, personId: "p04" } });
-    say("Cal and Dee both claim the only slot. Each sees it as pending, not confirmed, because the server has not checked it.");
-    setPhase(2);
-  });
-  const reconnect = (first: Device, second: Device) => run(async () => {
-    for (const device of [first, second]) {
-      device.setOnline(true);
-      await device.sync();
-      const status = device.status(1);
-      const name = nameOf(org, device.personId);
-      say(
-        status.status === "confirmed"
-          ? `${name} reconnects: the server confirms the claim (ledger position ${status.seq}).`
-          : `${name} reconnects: the server rejects the claim. ${reasonText(status.reason ?? "")}`,
-      );
+  const step = useCallback(async () => {
+    if (!scene || complete || stepInFlight.current) return;
+    stepInFlight.current = true;
+    setBusy(true);
+    setError("");
+    const request = setup.current;
+    try {
+      const next = await advance(scene, frame, first);
+      if (request?.signal.aborted) return;
+      setPhones(PHONES.map((id) => verdict(scene, id, next, first)));
+      setFrame(next);
+      if (next === "resolved") setPlaying(false);
+    } catch {
+      if (!request?.signal.aborted) {
+        setPlaying(false);
+        setError("Sync was interrupted. Select Step to retry this stage.");
+      }
+    } finally {
+      stepInFlight.current = false;
+      if (!request?.signal.aborted) setBusy(false);
     }
-    await Promise.all([first.sync(), manager.sync()]);
-    say("Exactly one assignment exists on the server. Both phones now show the same schedule.");
-    setPhase(3);
-  });
+  }, [complete, first, frame, scene]);
 
+  const { visible, reduced } = useDemoPlayback(sceneRef, playing && !busy && !complete, step);
+  useEffect(() => {
+    if (reduced) setPlaying(false);
+  }, [reduced]);
+
+  const [title, description] = descriptions[frame];
+  const canPlay = Boolean(scene) && !complete && !reduced && !busy;
   return (
     <section aria-labelledby="demo-title">
       <p className="eyebrow">Conflict resolution demo</p>
       <h1 id="demo-title">Two phones, one last slot</h1>
-      <p className="lede">Cal and Dee both claim the same single-person shift while offline. Watch the server decide.</p>
-      <ol className="steps" aria-label="Conflict demo steps" aria-busy={busy}>
-        <li aria-current={phase === 0 ? "step" : undefined}>
-          <button className={`btn ${phase === 0 ? "primary" : ""}`} type="button" disabled={busy || phase !== 0} onClick={() => void goOffline()}>
-            1. Take both phones offline
-          </button>
-        </li>
-        <li aria-current={phase === 1 ? "step" : undefined}>
-          <button className={`btn ${phase === 1 ? "primary" : ""}`} type="button" disabled={busy || phase !== 1} onClick={() => void claimBoth()}>
-            2. Both claim the shift
-          </button>
-        </li>
-        <li className="row" aria-current={phase === 2 ? "step" : undefined}>
-          <button className={`btn ${phase === 2 ? "primary" : ""}`} type="button" disabled={busy || phase !== 2} onClick={() => void reconnect(cal, dee)}>
-            3. Reconnect Cal first
-          </button>
-          <button className={`btn ${phase === 2 ? "primary" : ""}`} type="button" disabled={busy || phase !== 2} onClick={() => void reconnect(dee, cal)}>
-            3. Reconnect Dee first
-          </button>
-        </li>
-        <li>
-          <button className="btn" type="button" disabled={busy} onClick={() => void start()}>Reset with a new shift</button>
-        </li>
-      </ol>
-      <div className="phones">
-        <Phone device={cal} person={org.people.find((p) => p.id === "p03")!} org={org} shiftId={shiftId} />
-        <Phone device={dee} person={org.people.find((p) => p.id === "p04")!} org={org} shiftId={shiftId} />
+      <p className="lede">Cal and Dee claim the same shift while offline, then reconnect in the order you choose.</p>
+      <div className="demo-controls" role="group" aria-label="Replay controls">
+        <button className="btn primary" type="button" aria-disabled={!playing && !canPlay}
+          onClick={() => { if (playing || canPlay) setPlaying(!playing); }}>{playing ? "Pause" : "Play"}</button>
+        <button className="btn" type="button" aria-disabled={!scene || busy || playing || complete}
+          onClick={() => { if (!playing) void step(); }}>Step</button>
+        <button className="btn" type="button" aria-disabled={busy}
+          onClick={() => { if (!stepInFlight.current) void reset(); }}>Reset</button>
+        <label className="demo-order">Reconnect first
+          <select value={first} disabled={busy || playing || frame === "firstVerdict" || complete}
+            onChange={(event) => setFirst(event.target.value as PhoneId)}>
+            {PHONES.map((id) => <option key={id} value={id}>{scene ? nameOf(scene.org, id) : id === "p03" ? "Cal" : "Dee"}</option>)}
+          </select>
+        </label>
       </div>
-      <section className="panel" aria-labelledby="demo-log-title" aria-live="polite">
-        <h2 id="demo-log-title">What happened</h2>
-        <ol className="log">{log.map((line, index) => <li key={index}>{line}</li>)}</ol>
-      </section>
+      {reduced && <p className="hint">Reduced motion is on. Use Step to change the frame.</p>}
+      {error && <p className="banner bad" role="alert">{error}</p>}
+      <div className="demo-scene" ref={sceneRef} data-motion={visible && !reduced}>
+        {!scene && !error && <p className="muted" role="status">Setting up the demo shift…</p>}
+        {scene && <>
+          <div className="demo-readout">
+            <div>
+              <p className="eyebrow">Actual trace · simulated offline connection</p>
+              <p className="demo-stage" role="status" aria-atomic="true">
+                <strong>{title}</strong><span>{description}</span>
+              </p>
+            </div>
+            <p className="demo-shift"><strong>{scene.shift.role}</strong>
+              <span>{dayLabel(instantMs(scene.shift.start))} · {timeRange(scene.shift)} UTC</span>
+            </p>
+          </div>
+          <div className="phones">
+            {PHONES.map((id, index) => <Phone key={id} name={nameOf(scene.org, id)} id={id} result={phones[index]} />)}
+          </div>
+        </>}
+      </div>
     </section>
   );
 }
