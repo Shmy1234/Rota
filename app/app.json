@@ -5,8 +5,16 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "android": { "package": "dev.rota.app" },
-    "ios": { "bundleIdentifier": "dev.rota.app" },
-    "plugins": ["expo-sqlite", "expo-status-bar"]
+    "android": {
+      "package": "dev.rota.app"
+    },
+    "ios": {
+      "bundleIdentifier": "dev.rota.app"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-secure-store"
+    ]
   }
 }

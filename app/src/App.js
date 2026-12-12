@@ -1,4 +1,5 @@
 import { httpTransport } from "@rota/sync";
+import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import { openDatabaseAsync } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
@@ -8,10 +9,12 @@ import { replicaStore } from "./replicaStore.js";
 import { Schedule } from "./Schedule.js";
 import { loadSession, saveSession, signIn } from "./session.js";
 import { SignIn } from "./SignIn.js";
+import { syncNow } from "./syncNow.js";
 import { styles } from "./ui.js";
 
 const clock = { now: () => Date.now() };
 const randomId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const SIGN_IN_ERRORS = { invalid_credentials: "Wrong username or password.", too_many_attempts: "Too many attempts. Try later." };
 
 async function openFor(database, session) {
   const store = await replicaStore(database, session.baseUrl, session.personId);
@@ -25,13 +28,14 @@ export default function App() {
   const [companion, setCompanion] = useState(null);
   const [view, setView] = useState(null);
   const [status, setStatus] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     openDatabaseAsync("rota.db").then(async (db) => {
       setDatabase(db);
-      const saved = await loadSession(db);
+      const saved = await loadSession(db, SecureStore);
       setSession(saved ?? null);
       if (saved) setCompanion(await openFor(db, saved));
     });
@@ -40,12 +44,10 @@ export default function App() {
   const act = useCallback(async (work) => {
     if (work) await work().catch((failure) => setStatus(failure.message));
     setView(companion.read());
-    try {
-      const result = await companion.sync(httpTransport({ baseUrl: session.baseUrl, token: session.token, fetch }));
-      setStatus(result.confirmed.length ? `Confirmed: ${result.confirmed.length}` : "Up to date");
-    } catch {
-      setStatus(`Offline. ${companion.read().pending.length} change(s) wait on this phone.`);
-    }
+    const result = await syncNow({ companion, session, nowMs: clock.now(),
+      transportFor: (token) => httpTransport({ baseUrl: session.baseUrl, token, fetch }) });
+    setStatus(result.status);
+    setNeedsSignIn(result.needsSignIn);
     setView(companion.read());
   }, [companion, session]);
 
@@ -56,21 +58,26 @@ export default function App() {
     setError("");
     try {
       const fresh = await signIn({ ...form, fetch });
-      await saveSession(database, fresh);
+      if (session && fresh.personId !== session.personId) throw new Error("other_person");
+      await saveSession(database, SecureStore, fresh);
       setSession(fresh);
+      setNeedsSignIn(false);
       setCompanion(await openFor(database, fresh));
     } catch (failure) {
-      setError(failure.message === "invalid_credentials" ? "Wrong username or password." : "Could not reach the server.");
+      setError(failure.message === "other_person" ? "Sign in as the same person to keep this phone's changes."
+        : SIGN_IN_ERRORS[failure.message] ?? "Could not reach the server.");
     } finally {
       setBusy(false);
     }
   }
 
+  const signInForm = <SignIn onSubmit={submit} error={error} busy={busy || !database} baseUrl={session?.baseUrl} />;
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
       {session === undefined ? <Text style={styles.status}>Loading</Text> : null}
-      {session === null ? <SignIn onSubmit={submit} error={error} busy={busy || !database} /> : null}
+      {session === null ? signInForm : null}
+      {session && needsSignIn ? signInForm : null}
       {session && companion && view ? (
         <Schedule view={view} companion={companion} status={status} people={session.org.people}
           shifts={companion.shifts()} act={act} />

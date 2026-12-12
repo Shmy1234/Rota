@@ -52,4 +52,5 @@ Small businesses and campus organizations need fair schedules despite unreliable
 ## Release status (2026-12-12)
 - Ledger durability: fsynced single-line journal commits with torn-tail recovery, or SQLite store (`DATA_FILE=*.sqlite`). Offline swap conflicts resolve to one confirmed winner (tested in ledger and mobile companion).
 - React Native app (Expo SDK 58) with sign-in, schedule and swap flows bundles for Android and iOS; no native run yet.
-- Next gate: emulator run with offline swap scenario, then PostgreSQL store. Audit: `docs/upstream-audit.md`.
+- PostgreSQL ledger (`LEDGER_STORE=postgres`) with advisory-lock serialization, tested on a temporary local PG 18 cluster. Mobile tokens in SecureStore with expiry handling; screen states tested in jest-expo.
+- Next gate: emulator run with offline swap scenario (no SDK installed), then OR-Tools solver. Audit: `docs/upstream-audit.md`.

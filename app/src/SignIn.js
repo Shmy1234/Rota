@@ -11,8 +11,8 @@ function Field({ label, ...props }) {
   );
 }
 
-export function SignIn({ onSubmit, error, busy }) {
-  const [baseUrl, setBaseUrl] = useState("http://10.0.2.2:8787");
+export function SignIn({ onSubmit, error, busy, baseUrl: savedUrl }) {
+  const [baseUrl, setBaseUrl] = useState(savedUrl ?? "http://10.0.2.2:8787");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   return (
