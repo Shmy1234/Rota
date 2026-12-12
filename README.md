@@ -14,7 +14,7 @@ Part-time staff change their availability every week, claim open shifts and swap
 - **Server-confirmed exclusive actions.** Claim, assign, unassign, cancel, accept, decline and withdraw a swap, and publish stay *pending* on the device until the server's ledger confirms or rejects them, with one of 13 specific reasons (`capacity_full`, `overlap`, `min_rest`, `max_hours`, `swap_closed`, ...).
 - **Idempotent sync.** Operations carry a client id and a gapless sequence number. A lost response followed by a resubmission changes nothing.
 - **Web app (React, Vite, TypeScript).** Schedule grid with role and open-slot filters, keyboard grid navigation, coverage summary, shift claims and preferences, swap flows, multi-window availability editor, manager modal and controls (create, assign, unassign, cancel), dark/light themes, and a sync badge that always shows online/offline state, last sync and pending actions. Rejected actions are listed with a plain-language reason.
-- **Two-phone conflict demo** at `#/demo`: Cal and Dee go offline, both claim the single last slot, reconnect, and the server confirms exactly one.
+- **Two-phone conflict demo** at `#/demo`: Cal and Dee go offline, both claim the single last slot, reconnect, and the server confirms exactly one. Play, Pause, Step and Reset drive two real replicas against the running HTTP server; only the disconnect is simulated. You pick which phone reconnects first, and that phone wins.
 
 ![Two-phone conflict demo after reconnect, with Cal confirmed by the server and Dee rejected with capacity_full](docs/images/demo-conflict-dark.png)
 
@@ -42,6 +42,25 @@ flowchart LR
 
 Dependencies point one way: `web -> sync -> core` and `server -> sync -> core`. `core` has no I/O, clock or randomness; time is injected. Decisions are in `docs/adr/`, the full specification in `docs/spec.md`.
 
+## How a conflict resolves
+
+```mermaid
+sequenceDiagram
+  participant Cal as Cal's phone (replica)
+  participant Server as Server ledger
+  participant Dee as Dee's phone (replica)
+  Note over Cal,Dee: Both offline. Each queues claim_shift locally: pending, slot still open
+  Cal->>Server: POST /v1/ops (claim, clientSeq 1)
+  Server-->>Cal: confirmed, seq n
+  Dee->>Server: POST /v1/ops (claim, clientSeq 1)
+  Server-->>Dee: rejected, capacity_full
+  Cal->>Server: GET /v1/ops after cursor
+  Server-->>Cal: same ordered log as Dee
+  Note over Cal,Dee: Both show Cal confirmed. Dee's claim stays rejected with its reason
+```
+
+The ledger checks exclusive actions in one total order, so the first claim to arrive takes the slot whatever the device clocks say. Neither phone shows a claim as confirmed until it has the server's verdict.
+
 ## Quick start
 
 Requires Node 26 or later.
@@ -60,18 +79,22 @@ npm test
 npm run build
 ```
 
-`npm test` runs the unit, server, web-logic and 14 activated engine acceptance tests (plus 21 expected-failure acceptance tests for the unbuilt PostgreSQL store and solver).
+`npm test` runs the unit, server, web-logic, companion and 14 activated engine acceptance tests (plus 21 expected-failure acceptance tests for the unbuilt PostgreSQL store and solver).
 
 ## Results
 
 | Result | Value | Label | Produced by |
 |---|---|---|---|
 | Engine acceptance tests passing (200 randomized offline histories converge, no hard-constraint violation, no lost edit, same seed gives same log, 9 scenarios) | 14 of 14 | simulated (seeded histories, in-memory ledger) | `node --test --test-concurrency=1 acceptance/sync-engine.test.js acceptance/sync-scenarios.test.js` |
-| Time for the 200-history convergence test | 4.1 s | measured, one run on Windows 11, Node 26.13.1, not the CI runner | same command |
+| Time for the 200-history convergence test | 6.3 s | measured, one run on Windows 11, Node 26.13.1, other work running on the machine, not the CI runner | same command |
 | Concurrent claim race over HTTP (two offline clients, one slot) | exactly one confirmed, one rejected `capacity_full` | measured, in-process Fastify server | `node --test server/test/app.test.js` |
 | Unit, server and web-logic tests (core, sync, server, seed, web) | 125 of 125 passing | measured | `node --test packages server web` |
-| Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 160 of 160 passing (0 failures) | measured | `npm test` |
-| Responsive layout overflow and axe accessibility check in Chrome (1440 px desktop and 375 px mobile, dark and light themes across all views and `#/demo`) | 0 px horizontal overflow (`scrollWidth <= innerWidth`), 0 axe-core WCAG 2.2 AA violations across 34 view/theme/viewport checks | measured, local Chrome via Playwright + axe-core against seeded server + Vite preview | Playwright + axe-core verification script |
+| Mobile companion claim workflow (SQLite replica store via `node:sqlite`, two offline claims, restart, one confirmed, one `capacity_full`) | 1 of 1 passing | measured, no device | `node --test app/test` |
+| Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 161 of 161 passing (0 failures) | measured | `npm test` |
+| Two-phone demo in Chrome, both reconnection orders against the running server | first phone to reconnect confirmed, the other rejected `capacity_full`, in both orders | measured, local Chrome via Playwright | `node scripts/check-demo.cjs` (needs `npm run demo`; set `ROTA_WEB_URL` if Vite uses another port) |
+| Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; dark and light) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
+
+The two browser scripts need Chrome and load Playwright and axe-core from `ROTA_PLAYWRIGHT` and `ROTA_AXE` when those are set; neither is a dependency of this repo.
 
 No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
 
@@ -79,6 +102,6 @@ No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
 
 - **Schedule generation is not built.** The OR-Tools solver (Milestone 2) and the generate-and-publish flow are specified in `docs/spec.md` but not implemented. The manager assigns and unassigns by hand.
 - **The server is not backed by PostgreSQL yet.** It keeps the ledger in memory and can journal every acknowledged outcome to an append-only file (`DATA_FILE`). The 11 server acceptance tests and 10 solver/publish acceptance tests stay marked as expected failures until PostgreSQL and the solver exist.
-- **Web only.** The Expo app and an Android emulator run are not built. The web app stores its replica in `localStorage`, not SQLite, so nothing here is evidence of native offline behaviour.
+- **No native app yet.** `app/` holds only the mobile companion's claim workflow and its SQLite store, tested on Node with `node:sqlite` standing in for `expo-sqlite`. The Expo screens and an Android emulator run are not built (see `.plans/rota-mobile-design-spec.md`). The web app stores its replica in `localStorage`, so nothing here is evidence of on-device offline behaviour.
 - **Offline mode is simulated by a toggle** in the app (plus real network failures). Persistence across reloads is covered by the replica log; the toggle itself resets on reload.
 - Demo logins are the fixture's demo passwords, shown on the login page. Do not reuse this setup for real data.
