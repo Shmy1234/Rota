@@ -1,20 +1,20 @@
 # PROGRESS (rewrite each session; newest state only)
 
 ## Current goal
-Video-ready in-app Results on `agent/v5-video-ready`.
+Design v5 on `design/v5`: sunrise cafe palette on warm paper, mobile-first agenda, `#/results` kept.
 
 ## Delivered
-- Public `#/results` view linked from the schedule and two-phone demo.
-- Recorded README results with explicit simulated/measured labels, expected-failure test caveat and measurement scope.
-- Visual summary of pending offline claims, the single-ledger total order, server verdicts and replica convergence.
-- Video notes Steps 5 and 6 stay inside the app.
+- One fixed light palette; theme toggle and prefers-color-scheme switching removed.
+- Staff land on My shifts as a dated agenda; new `#/available` and `#/pending` routes.
+- 390 px bottom navigation with Shifts, Pending and More.
+- Claim and swap open a confirmation sheet with the slot count, overlap and availability warnings; duplicate taps guarded, focus returns to the shift.
+- Two-phone demo shows both phones side by side with a stage list on desktop and a phone switcher on mobile.
+- Screenshots at 1440 and 390 in `docs/images/`.
 
 ## Verification
-- `npm test`: 161 passing, 0 failures; acceptance files unchanged.
-- `npm run build`: TypeScript and Vite pass.
-- `bash ./verify --fast`: passes, but its shell cannot resolve Node and skips Node scripts; npm checks run directly in PowerShell.
-- No browser checks rerun; displayed browser results remain the recorded README measurements.
+- `npm test`: 161 passing. `npm run build`: pass. `./verify --fast`: pass.
+- `scripts/check-demo.cjs`: both reconnection orders pass. `scripts/check-a11y.cjs`: 28 checks, 0 with axe violations or overflow.
 
 ## Remaining limitations
-- PostgreSQL store, solver and Expo screens remain unbuilt.
-- Results are recorded evidence, not live test execution or real-device measurements.
+- `app/` has no React Native or Expo dependencies, so no native screens were added.
+- PostgreSQL store and solver remain unbuilt.

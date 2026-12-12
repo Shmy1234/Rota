@@ -7,7 +7,7 @@ Rota combines durable local replicas and hybrid logical clocks with a single ser
 
 [Sahil Regonda](https://github.com/Shmy1234) | [Interactive tour](#60-second-interactive-demo) | [Engineering specification](docs/spec.md)
 
-![Week grid as a manager in dark theme, showing open barista slots and one pending offline assignment](docs/images/schedule-desktop-dark.png)
+![Week grid as Maya the manager on the warm paper palette, with the sync strip above and sync activity on the right](docs/images/schedule-desktop-dark.png)
 
 ## Headline Performance & Verification Metrics
 
@@ -20,7 +20,7 @@ Rota combines durable local replicas and hybrid logical clocks with a single ser
 | Mobile companion claim workflow (SQLite replica store via `node:sqlite`, two offline claims, restart, one confirmed, one `capacity_full`) | 1 of 1 passing | measured, no device | `node --test app/test` |
 | Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 161 of 161 passing (0 failures) | measured | `npm test` |
 | Two-phone demo in Chrome, both reconnection orders against the running server | first phone to reconnect confirmed, the other rejected `capacity_full`, in both orders | measured, local Chrome via Playwright | `node scripts/check-demo.cjs` (needs `npm run demo`; set `ROTA_WEB_URL` if Vite uses another port) |
-| Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; dark and light) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
+| Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; the script's two theme passes now render the one fixed palette) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
 
 The two browser scripts need Chrome and load Playwright and axe-core from `ROTA_PLAYWRIGHT` and `ROTA_AXE` when those are set; neither is a dependency of this repo.
 
@@ -35,16 +35,20 @@ Part-time staff change their availability every week, claim open shifts and swap
 - **Local-first replicas.** Every action is written to a durable local log first. Non-exclusive edits (create shift, availability, preferences, propose swap) apply on the device at once and merge deterministically with timestamped registers and hybrid logical clocks.
 - **Server-confirmed exclusive actions.** Claim, assign, unassign, cancel, accept, decline and withdraw a swap, and publish stay *pending* on the device until the server's ledger confirms or rejects them, with one of 13 specific reasons (`capacity_full`, `overlap`, `min_rest`, `max_hours`, `swap_closed`, ...).
 - **Idempotent sync.** Operations carry a client id and a gapless sequence number. A lost response followed by a resubmission changes nothing.
-- **Web app (React, Vite, TypeScript).** Schedule grid with role and open-slot filters, keyboard grid navigation, coverage summary, shift claims and preferences, swap flows, multi-window availability editor, manager modal and controls (create, assign, unassign, cancel), dark/light themes, and a sync badge that always shows online/offline state, last sync and pending actions. Rejected actions are listed with a plain-language reason.
+- **Web app (React, Vite, TypeScript).** Schedule grid with role and open-slot filters, keyboard grid navigation, coverage summary, shift claims and preferences, swap flows, multi-window availability editor, manager modal and controls (create, assign, unassign, cancel), a mobile agenda with bottom navigation, a claim confirmation sheet, a pending actions page, and a sync badge that always shows online/offline state, last sync and pending actions. Rejected actions are listed with a plain-language reason.
 - **Two-phone conflict demo** at `#/demo`: Cal and Dee go offline, both claim the single last slot, reconnect, and the server confirms exactly one. Play, Pause, Step and Reset drive two real replicas against the running HTTP server; only the disconnect is simulated. You pick which phone reconnects first, and that phone wins.
 
 ![Two-phone conflict demo after reconnect, with Cal confirmed by the server and Dee rejected with capacity_full](docs/images/demo-conflict-dark.png)
 
-### Light theme and mobile layout
+### Staff view and mobile layout
 
-| Light theme (1440 px desktop) | Mobile layout (375 px) |
+| Available shifts (1440 px) | My shifts agenda (390 px) |
 |---|---|
-| ![Week grid in light theme at 1440 px](docs/images/schedule-desktop-light.png) | ![Week grid in dark theme at 375 px mobile width with an offline pending staff claim](docs/images/schedule-mobile-dark.png) |
+| ![Available shifts for Cal at 1440 px, filtered to open barista slots](docs/images/schedule-desktop-light.png) | ![My shifts agenda for Cal at 390 px with the sync strip and bottom navigation](docs/images/schedule-mobile-dark.png) |
+
+| Claim sheet (390 px) | Two-phone demo (390 px) |
+|---|---|
+| ![Claim confirmation sheet at 390 px stating that the claim stays pending until the server checks it](docs/images/claim-sheet-mobile.png) | ![Two-phone demo at 390 px with the phone switcher after reconciliation](docs/images/demo-conflict-mobile.png) |
 
 ## System Architecture
 
