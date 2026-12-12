@@ -1,65 +1,73 @@
-.demo-page { max-width: 1100px; }
-.demo-page h1 { margin-block-end: 12px; }
-.demo-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 20px; }
-.demo-controls .btn { min-width: 76px; }
-.demo-order { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
-.demo-controls [aria-disabled="true"] { opacity: .65; cursor: default; }
-.demo-scene { min-block-size: 130px; }
-.demo-readout {
-  display: flex;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  padding-block: 16px;
-  border-block: 1px solid var(--border-strong);
-  margin-block-end: 14px;
-}
-.demo-readout .eyebrow { margin: 0 0 6px; }
-.demo-stage, .demo-shift { display: grid; gap: 3px; margin: 0; }
-.demo-stage strong { font: 400 1.6rem/1.15 var(--display); }
-.demo-stage span, .demo-shift span { color: var(--text-muted); }
-.demo-shift strong { text-transform: capitalize; }
-.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.demo-page { max-width: 1300px; }
+.demo-heading { padding-block-end: 22px; border-block-end: 1px solid var(--border); margin-block-end: 28px; }
+.demo-heading .lede { margin-block-end: 12px; }
+.demo-provenance { color: var(--text-muted); font-size: .85rem; font-weight: 650; }
+.demo-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: clamp(22px, 5vw, 70px); align-items: start; }
+.demo-replay { grid-column: 2; border-block-start: 3px solid var(--brand); padding-block-start: 14px; }
+.demo-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 22px; }
+.demo-controls .btn { flex: 1; }
+.demo-order { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.demo-controls [aria-disabled="true"] { background: var(--surface-inset); color: var(--text-muted); border-color: var(--border); cursor: default; }
+.demo-stage { display: grid; gap: 6px; margin-block: 14px; }
+.demo-stage strong { font: 700 1.5rem/1.15 var(--display); }
+.demo-stage span { color: var(--text-muted); font-size: .92rem; }
+.replay-stages { list-style: none; margin: 0; padding: 0; }
+.replay-stages li { padding: 9px 4px; border-block-start: 1px solid var(--border); font-size: .9rem; color: var(--text-muted); }
+.replay-stages li[aria-current="step"] { color: var(--brand); font-weight: 700; }
+.demo-scene { grid-column: 1; grid-row: 1; min-block-size: 130px; }
+.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 3vw, 34px); }
+.phone-switch { display: none; }
 .demo-phone {
   display: grid;
   grid-template-rows: auto auto 1fr;
-  gap: 12px;
-  padding: 16px;
+  align-content: start;
+  gap: 20px;
   min-width: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
+  min-height: 435px;
+  padding: clamp(18px, 3vw, 30px);
+  border: 6px solid #4e382b;
+  border-radius: 30px;
   background: var(--surface);
+  box-shadow: var(--shadow);
   --verdict: var(--text-muted);
 }
 .demo-phone[data-status="pending"] { --verdict: var(--warning); }
 .demo-phone[data-status="confirmed"] { --verdict: var(--success); }
 .demo-phone[data-status="rejected"] { --verdict: var(--danger); }
-.phonehead, .phone-signal { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.phonehead { justify-content: space-between; }
-.phonehead h2 { margin: 0; font: 400 1.4rem/1.1 var(--display); }
-.phone-slot, .phone-outcome { display: grid; align-content: start; gap: 2px; }
-.phone-slot { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--canvas); }
-.phone-outcome {
-  border-inline-start: 2px solid var(--verdict);
-  padding-inline-start: 10px;
-  min-block-size: 3.5em;
-  overflow-wrap: anywhere;
-}
-.phone-outcome strong { color: var(--verdict); }
+.phonehead, .phone-signal { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.phonehead { justify-content: space-between; padding-block-end: 12px; border-block-end: 1px solid var(--border); }
+.phonehead h2 { font: 700 1.25rem/1.1 var(--display); }
+.phone-signal { font-size: .85rem; }
+.phone-agenda { padding: 16px; background: var(--surface-raised); border-radius: var(--radius); }
+.phone-agenda h3 { font: 700 1.75rem/1.15 var(--display); text-transform: capitalize; }
+.phone-agenda > .muted { font-size: .85rem; }
+.phone-slot { display: grid; gap: 2px; margin-block-start: 18px; border-block-start: 1px solid var(--border-strong); padding-block-start: 10px; }
+.phone-slot .muted { font-size: .82rem; }
+.phone-outcome { display: grid; align-content: start; gap: 4px; border-inline-start: 3px solid var(--verdict); padding-inline-start: 12px; overflow-wrap: anywhere; }
+.phone-outcome strong { color: var(--verdict); font: 700 1.45rem/1.15 var(--display); }
+.phone-outcome code { font-size: .84rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .demo-phone:not([data-status="open"]) .phone-outcome {
-    animation: demo-outcome-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
-    animation-play-state: paused;
-  }
-  .demo-scene[data-motion="true"] .phone-outcome { animation-play-state: running; }
+  .demo-scene[data-motion="true"] .demo-phone:not([data-status="open"]) .phone-outcome { animation: demo-outcome-in 200ms ease-out; }
 }
 @keyframes demo-outcome-in {
-  from { opacity: .82; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(5px); }
+  to { transform: none; }
+}
+@media (max-width: 960px) {
+  .demo-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .demo-replay, .demo-scene { grid-column: auto; grid-row: auto; }
+  .demo-controls .btn { flex: initial; min-width: 72px; }
+  .demo-order { width: auto; margin-inline-start: auto; }
+  .replay-stages { display: none; }
 }
 @media (max-width: 600px) {
-  .phones { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .demo-order { width: 100%; margin: 0; }
-  .demo-controls .btn, .demo-order select { min-height: 44px; }
+  .demo-heading { margin-block-end: 15px; padding-block-end: 12px; }
+  .demo-controls { margin-block-end: 12px; }
+  .demo-stage { margin-block: 6px 0; }
+  .demo-order { width: 100%; margin-inline-start: 0; }
+  .phones { grid-template-columns: minmax(0, 1fr); }
+  .phone-switch { display: flex; gap: 8px; margin-block-end: 12px; }
+  .phone-switch .btn { flex: 1; }
+  .demo-phone { min-height: 340px; border-width: 4px; gap: 16px; }
+  .phones[data-selected="p03"] [data-phone="p04"], .phones[data-selected="p04"] [data-phone="p03"] { display: none; }
 }

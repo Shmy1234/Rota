@@ -18,6 +18,7 @@ export function Demo() {
   const [frame, setFrame] = useState<Frame>("ready");
   const [phones, setPhones] = useState<ReturnType<typeof verdict>[]>([]);
   const [first, setFirst] = useState<PhoneId>("p03");
+  const [selectedPhone, setSelectedPhone] = useState<PhoneId>(PHONES[0]);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -79,12 +80,18 @@ export function Demo() {
   }, [reduced]);
 
   const [title, description] = descriptions[frame];
+  const stages = Object.keys(descriptions) as Frame[];
   const canPlay = Boolean(scene) && !complete && !reduced && !busy;
   return (
     <section aria-labelledby="demo-title">
+      <div className="demo-heading">
       <p className="eyebrow">Conflict resolution demo</p>
       <h1 id="demo-title">Two phones, one last slot</h1>
       <p className="lede">Cal and Dee claim the same shift while offline, then reconnect in the order you choose.</p>
+        <p className="demo-provenance">Actual trace · simulated offline connection</p>
+      </div>
+      <div className="demo-layout">
+        <div className="demo-replay">
       <div className="demo-controls" role="group" aria-label="Replay controls">
         <button className="btn primary" type="button" aria-disabled={!playing && !canPlay}
           onClick={() => { if (playing || canPlay) setPlaying(!playing); }}>{playing ? "Pause" : "Play"}</button>
@@ -101,24 +108,31 @@ export function Demo() {
       </div>
       {reduced && <p className="hint">Reduced motion is on. Use Step to change the frame.</p>}
       {error && <p className="banner bad" role="alert">{error}</p>}
-      <div className="demo-scene" ref={sceneRef} data-motion={visible && !reduced}>
-        {!scene && !error && <p className="muted" role="status">Setting up the demo shift…</p>}
-        {scene && <>
-          <div className="demo-readout">
-            <div>
-              <p className="eyebrow">Actual trace · simulated offline connection</p>
-              <p className="demo-stage" role="status" aria-atomic="true">
-                <strong>{title}</strong><span>{description}</span>
-              </p>
+      <p className="demo-stage" role="status" aria-atomic="true">
+        <strong>{title}</strong><span>{description}</span>
+      </p>
+      <ol className="replay-stages" aria-label="Replay stages">
+        {stages.map((stage) => (
+          <li key={stage} aria-current={frame === stage ? "step" : undefined}>{descriptions[stage][0]}</li>
+        ))}
+      </ol>
+        </div>
+        <div className="demo-scene" ref={sceneRef} data-motion={visible && !reduced}>
+          {!scene && !error && <p className="muted" role="status">Setting up the demo shift…</p>}
+          {scene && <>
+            <div className="phone-switch" role="group" aria-label="Choose a phone">
+              {PHONES.map((id) => <button type="button" key={id} className="btn"
+                aria-pressed={id === selectedPhone} onClick={() => setSelectedPhone(id)}>{nameOf(scene.org, id)}</button>)}
             </div>
-            <p className="demo-shift"><strong>{scene.shift.role}</strong>
-              <span>{dayLabel(instantMs(scene.shift.start))} · {timeRange(scene.shift)} UTC</span>
-            </p>
-          </div>
-          <div className="phones">
-            {PHONES.map((id, index) => <Phone key={id} name={nameOf(scene.org, id)} id={id} result={phones[index]} />)}
-          </div>
-        </>}
+            <div className="phones" data-selected={selectedPhone}>
+              {PHONES.map((id, index) => (
+                <Phone key={id} name={nameOf(scene.org, id)} id={id} result={phones[index]}
+                  shiftRole={scene.shift.role}
+                  shiftTime={`${dayLabel(instantMs(scene.shift.start))} · ${timeRange(scene.shift)} UTC`} />
+              ))}
+            </div>
+          </>}
+        </div>
       </div>
     </section>
   );
