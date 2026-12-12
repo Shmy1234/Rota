@@ -21,4 +21,5 @@ Every deploy-varying setting comes from these variables. Real values go in the g
 | `DATABASE_URL` | required | `postgresql://postgres:postgres@localhost:5432/rota` | Connect to the canonical PostgreSQL schedule. |
 | `TEST_DATABASE_URL` | optional (tests) | `postgresql://postgres:postgres@localhost:5432/rota_test` | Database the server acceptance tests reset and use; never the development database. |
 | `DATA_FILE` | optional | `data/rota.sqlite` | Durable ledger. A `.sqlite` path uses the SQLite store (WAL, synchronous FULL); any other path uses the fsynced NDJSON journal; unset keeps memory only. |
+| `LEDGER_STORE` | optional | `file` | `postgres` keeps the ledger in `DATABASE_URL` (install `server/postgres` with `npm ci --prefix server/postgres`); `file` uses `DATA_FILE` or memory. |
 | `ACCEPTANCE_RUN_PENDING` | optional (tests) | `0` | `1` runs pending acceptance tests for real instead of as expected failures (ADR 0001). |

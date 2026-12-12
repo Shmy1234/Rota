@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createLedger, DeviceBoundError, IdempotencyMismatchError, SequenceGapError } from "@rota/sync";
+import { postgresLedgerStore } from "../src/postgresLedgerStore.js";
+import { startCluster } from "./cluster.js";
+
+const NOW = Date.UTC(2030, 0, 1, 12);
+const ORG = {
+  timezone: "UTC", minRestMinutes: 600, roles: ["barista"],
+  people: [
+    { id: "m1", name: "Maya", kind: "manager", roles: [], maxWeeklyMinutes: 2400 },
+    ...Array.from({ length: 8 }, (_, i) =>
+      ({ id: `p${i}`, name: `P${i}`, kind: "staff", roles: ["barista"], maxWeeklyMinutes: 1200 })),
+  ],
+};
+const SHIFT = { shiftId: "s1", role: "barista", start: "2030-01-08T07:00:00Z",
+  end: "2030-01-08T13:00:00Z", capacity: 1, undesirable: false };
+const op = (clientSeq, type, payload) =>
+  ({ clientSeq, hlc: { wallMs: NOW + clientSeq, counter: 0 }, observedSeq: 0, type, payload });
+const claim = (clientSeq, personId) => op(clientSeq, "claim_shift", { shiftId: "s1", personId });
+
+const cluster = await startCluster();
+let databases = 0;
+const opened = [];
+after(async () => {
+  await Promise.all(opened.map((store) => store.close()));
+  cluster?.stop();
+});
+
+async function freshDatabase() {
+  databases += 1;
+  const name = `rota_test_${databases}`;
+  cluster.createDatabase(name);
+  return cluster.url(name);
+}
+
+async function open(url) {
+  const store = await postgresLedgerStore({ connectionString: url });
+  opened.push(store);
+  return { store, ledger: createLedger({ org: ORG, store, clock: { now: () => NOW } }) };
+}
+
+const skip = () => (cluster ? false : "PostgreSQL binaries not found (set PG_BIN)");
+
+test("outcomes, bindings and idempotent replays persist across store instances", { skip: skip() }, async () => {
+  const url = await freshDatabase();
+  const first = await open(url);
+  await first.ledger.submit("m1", "dm", [op(1, "create_shift", SHIFT)]);
+  const won = await first.ledger.submit("p1", "d1", [claim(1, "p1")]);
+  const lost = await first.ledger.submit("p2", "d2", [claim(1, "p2")]);
+  const second = await open(url);
+  assert.deepEqual(await second.ledger.state(), await first.ledger.state());
+  assert.deepEqual(await second.ledger.read(0, 10), await first.ledger.read(0, 10));
+  assert.deepEqual(await second.ledger.submit("p2", "d2", [claim(1, "p2")]), lost);
+  assert.deepEqual(await second.ledger.submit("p1", "d1", [claim(1, "p1")]), won);
+  await assert.rejects(second.ledger.submit("p1", "d1", [claim(1, "p3")]), IdempotencyMismatchError);
+  await assert.rejects(second.ledger.submit("p3", "d1", []), DeviceBoundError);
+});
+
+test("a refused batch and a throwing transaction roll back in the database", { skip: skip() }, async () => {
+  const { store, ledger } = await open(await freshDatabase());
+  await assert.rejects(ledger.submit("p1", "d1", [op(2, "create_shift", SHIFT)]), SequenceGapError);
+  assert.deepEqual(await ledger.submit("p2", "d1", []), []);
+  await assert.rejects(store.transaction(async (tx) => {
+    await tx.record({ clientId: "d1", clientSeq: 1, outcome: "accepted" }, { type: "x" });
+    throw new Error("boom");
+  }), /boom/);
+  assert.equal(await store.transaction((tx) => tx.head()), 0);
+  assert.equal(await store.transaction((tx) => tx.outcomeOf("d1", 1)), undefined);
+});
+
+test("concurrent claims from separate server instances confirm exactly one holder", { skip: skip() }, async () => {
+  const url = await freshDatabase();
+  const servers = await Promise.all(Array.from({ length: 4 }, () => open(url)));
+  await servers[0].ledger.submit("m1", "dm", [op(1, "create_shift", SHIFT)]);
+  const results = await Promise.all(Array.from({ length: 8 }, (_, i) =>
+    servers[i % 4].ledger.submit(`p${i}`, `d${i}`, [claim(1, `p${i}`)])));
+  const outcomes = results.map(([result]) => result.outcome);
+  assert.equal(outcomes.filter((outcome) => outcome === "confirmed").length, 1);
+  assert.equal(outcomes.filter((outcome) => outcome === "rejected").length, 7);
+  const seqs = (await servers[3].ledger.read(0, 50)).entries.map((entry) => entry.seq);
+  assert.deepEqual(seqs, [1, 2]);
+  for (const server of servers) assert.equal((await server.ledger.state()).assignments.length, 1);
+});

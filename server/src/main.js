@@ -11,7 +11,12 @@ import { createLoginThrottle } from "./throttle.js";
 
 const DEFAULT_FIXTURE = fileURLToPath(new URL("../fixtures/cafe.json", import.meta.url));
 
-function openStore(dataFile) {
+async function openStore({ dataFile, ledgerStore, databaseUrl }) {
+  if (ledgerStore === "postgres") {
+    if (!databaseUrl) throw new ConfigError("LEDGER_STORE=postgres requires DATABASE_URL");
+    const { postgresLedgerStore } = await import("../postgres/src/postgresLedgerStore.js");
+    return postgresLedgerStore({ connectionString: databaseUrl });
+  }
   if (!dataFile) return memoryLedgerStore();
   if (dataFile.endsWith(".sqlite")) return sqliteLedgerStore(dataFile);
   return memoryLedgerStore(fileJournal(dataFile));
@@ -21,7 +26,7 @@ async function main() {
   const config = readConfig(process.env);
   const fixture = JSON.parse(readFileSync(config.fixturePath ?? DEFAULT_FIXTURE, "utf8"));
   const clock = { now: () => Date.now() };
-  const store = openStore(config.dataFile);
+  const store = await openStore(config);
   const ledger = createLedger({ org: fixture.org && { ...fixture.org, people: fixture.people }, store, clock });
   const org = { ...fixture.org, people: fixture.people.map(({ username, password, ...person }) => person) };
   const auth = await createAuth({

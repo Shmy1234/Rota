@@ -42,6 +42,8 @@ export function readConfig(env) {
     randomSeed: integer(env, "RANDOM_SEED", 1234, { min: 0, max: Number.MAX_SAFE_INTEGER }),
     fixturePath: env.FIXTURE_PATH,
     dataFile: env.DATA_FILE || undefined,
+    ledgerStore: env.LEDGER_STORE || "file",
+    databaseUrl: env.DATABASE_URL || undefined,
     seedDemo: env.SEED_DEMO === "1",
     webOrigin: env.WEB_ORIGIN ?? "http://localhost:5173",
   });

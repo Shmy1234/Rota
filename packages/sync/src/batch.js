@@ -18,10 +18,10 @@ export function parseBatch(clientId, rawOps) {
   return rawOps.map((raw, index) => parseWireOperation(raw, `ops[${index}]`));
 }
 
-export function checkBatchOrder(tx, clientId, operations) {
-  let expected = tx.lastClientSeq(clientId) + 1;
+export async function checkBatchOrder(tx, clientId, operations) {
+  let expected = (await tx.lastClientSeq(clientId)) + 1;
   for (const operation of operations) {
-    const stored = tx.outcomeOf(clientId, operation.clientSeq);
+    const stored = await tx.outcomeOf(clientId, operation.clientSeq);
     if (stored) {
       if (stored.fingerprint !== fingerprintOf(operation)) {
         throw new IdempotencyMismatchError(clientId, operation.clientSeq);
