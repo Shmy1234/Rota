@@ -1,20 +1,21 @@
 # PROGRESS (rewrite each session; newest state only)
 
 ## Current goal
-Design v5 on `design/v5`: sunrise cafe palette on warm paper, mobile-first agenda, `#/results` kept.
+Release readiness on `work/release-readiness`: reconcile offline swaps with conflicting approvals, one authoritative winner and durable recovery (Web + React Native).
 
 ## Delivered
-- One fixed light palette; theme toggle and prefers-color-scheme switching removed.
-- Staff land on My shifts as a dated agenda; new `#/available` and `#/pending` routes.
-- 390 px bottom navigation with Shifts, Pending and More.
-- Claim and swap open a confirmation sheet with the slot count, overlap and availability warnings; duplicate taps guarded, focus returns to the shift.
-- Two-phone demo shows both phones side by side with a stage list on desktop and a phone switcher on mobile.
-- Screenshots at 1440 and 390 in `docs/images/`.
+- `memoryLedgerStore` transactions are atomic: journal events are staged and committed only on success; an undo log reverts bindings, outcomes, last sequences and log entries on any throw. A rejected first batch with a sequence gap no longer binds the device or writes the journal.
+- Test that an offline `accept_swap` and an offline `withdraw_swap` on one swap settle on one confirmed winner (`swap_closed` for the loser), and that the winner and both idempotent replays survive journal recovery.
+- Upstream audit: `docs/upstream-audit.md` (Automerge, Yjs benchmark only; OR-Tools deferred to solver).
 
-## Verification
-- `npm test`: 161 passing. `npm run build`: pass. `./verify --fast`: pass.
-- `scripts/check-demo.cjs`: both reconnection orders pass. `scripts/check-a11y.cjs`: 28 checks, 0 with axe violations or overflow.
+## Verification (measured, 2026-12-12)
+- `node --test packages/sync/test/*.test.js server/test/*.test.js`: 40 pass, 0 fail (3 new tests; 2 failed before the fix).
+- `./verify --fast`: PASS (node-types skipped: no typecheck script).
 
-## Remaining limitations
-- `app/` has no React Native or Expo dependencies, so no native screens were added.
-- PostgreSQL store and solver remain unbuilt.
+## Gaps
+- If `journal.append` throws mid-flush, memory is committed but the file journal may be partial; needs fsync-batched single write.
+- `app/` still has no React Native or Expo dependencies; no native claims.
+- PostgreSQL store and OR-Tools solver unbuilt.
+
+## Next gate
+Single-write journal commit with crash test, then React Native swap screens behind the same `@rota/sync` replica.

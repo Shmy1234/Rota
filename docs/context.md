@@ -1,4 +1,9 @@
 # Rota: context
+## Delivery contract
+- Web + React Native. Open directly in the working tool. No marketing homepage.
+- Release scenario: Reconcile offline swaps with conflicting approvals, one authoritative winner and durable recovery.
+- Use this repository's own ignored .env. Keep the CPU fixture runnable without paid services.
+- Verify failure handling, clean install, packaging and online CPU execution. Record commands and gaps in PROGRESS.md.
 ## Purpose
 Small businesses and campus organizations need fair schedules despite unreliable connectivity and concurrent edits. Rota supports offline workforce planning while requiring server coordination before globally exclusive assignments become confirmed.
 ## Required release
@@ -36,7 +41,7 @@ Small businesses and campus organizations need fair schedules despite unreliable
 - Report lost acknowledged edits, convergence and confirmed scheduling violations.
 - Measure fairness and preference satisfaction under documented constraints.
 - Label human-study findings separately from generated workload measurements.
-- Registry status is planning, with no verified release.
+- Existing implementation. Verify from a clean install before any release claim.
 ## Key risks
 - The online mobile build and simulator route is not verified.
 - Merge convergence alone does not preserve exclusive scheduling constraints.
@@ -44,3 +49,5 @@ Small businesses and campus organizations need fair schedules despite unreliable
 - Which online mobile build/simulator route and platform-neutral fallback should be verified?
 - Which availability, coverage and fairness constraints define the initial scheduling workflow?
 - Which permitted PostgreSQL and CPU runner route supports the complete release?
+## Release status (2026-12-12)
+- Ledger transactions are atomic with durable journal replay; offline swap conflicts resolve to one confirmed winner (tested). Next gate: single-write journal commit, then React Native swap screens. Audit: `docs/upstream-audit.md`.
