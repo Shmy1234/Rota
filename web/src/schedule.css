@@ -57,7 +57,7 @@
   scroll-margin-block-start: 12px;
 }
 .weekday { color: var(--text-muted); font-size: .78rem; font-weight: 650; }
-.date-number { font: 400 1.25rem/1.1 var(--display); white-space: nowrap; }
+.date-number { font: 720 1.2rem/1.1 var(--display); white-space: nowrap; }
 .day-empty { padding: 12px; font-size: .875rem; }
 .shift {
   --role-ink: var(--info);

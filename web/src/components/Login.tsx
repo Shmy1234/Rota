@@ -7,11 +7,9 @@ import { SkipLink } from "./SkipLink";
 
 type Props = {
   onLogin: (session: Session) => void;
-  theme: "dark" | "light";
-  onTheme: () => void;
 };
 
-export function Login({ onLogin, theme, onTheme }: Props) {
+export function Login({ onLogin }: Props) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,20 +41,19 @@ export function Login({ onLogin, theme, onTheme }: Props) {
             <Logo />
             <span className="wordmark">Rota</span>
           </div>
-          <button
-            className="btn small"
-            type="button"
-            onClick={onTheme}
-            aria-pressed={theme === "light"}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          >
-            {theme === "dark" ? "Light" : "Dark"}
-          </button>
+          <nav className="tabs public-tabs" aria-label="Explore Rota">
+            <a href="#/demo">Two-phone demo</a>
+            <a href="#/results">Results</a>
+          </nav>
         </div>
-        <p className="eyebrow">Offline-first shift scheduling</p>
-        <h1>Sign in to Rota</h1>
-        <p className="lede">View your schedule and claim or swap shifts offline. Claims and swaps stay pending until the server responds.</p>
-        <section className="panel" aria-labelledby="quick">
+        <div className="login-layout">
+          <div className="login-intro">
+            <p className="eyebrow">The café schedule</p>
+            <h1>Sign in to Rota</h1>
+            <p className="lede">View your schedule and claim or swap shifts offline. Claims stay pending until the server responds.</p>
+          </div>
+          <div className="login-forms">
+            <section className="panel" aria-labelledby="quick">
           <h2 id="quick">Try a demo account</h2>
           <p className="muted">Demo cafe accounts with fixture passwords for local testing.</p>
           <div className="accounts">
@@ -111,6 +108,8 @@ export function Login({ onLogin, theme, onTheme }: Props) {
           {error && <p id="login-error" className="banner bad" role="alert">{error}</p>}
         </form>
         <p className="muted"><a href="#/demo">Watch the two-phone conflict demo →</a></p>
+          </div>
+        </div>
       </main>
     </>
   );
