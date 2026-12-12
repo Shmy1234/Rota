@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Device, DeviceSnapshot } from "./device";
 import type { Org, Person } from "./types";
 
-export type AppContext = { org: Org; device: Device; me: Person };
+export type AppContext = { token: string; org: Org; device: Device; me: Person };
 
 export const Ctx = createContext<AppContext | undefined>(undefined);
 

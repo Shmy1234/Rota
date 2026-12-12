@@ -33,6 +33,7 @@ function level(env) {
 }
 
 export function readConfig(env) {
+  if (env.APP_ENV === "") throw new ConfigError("APP_ENV must be nonempty");
   return Object.freeze({
     appEnv: env.APP_ENV ?? "development",
     logLevel: level(env),

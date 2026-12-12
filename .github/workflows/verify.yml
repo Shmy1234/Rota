@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: hashFiles('package.json') != ''
         with:
-          node-version: lts/*
+          node-version: 26
           cache: npm
       - name: Rust components
         if: hashFiles('Cargo.toml') != ''
@@ -38,12 +38,25 @@ jobs:
         if: hashFiles('go.mod') != ''
         with:
           go-version-file: go.mod
+      - name: Install isolated test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          echo "PG_BIN=$(pg_config --bindir)" >> "$GITHUB_ENV"
+          python -m pip install -r requirements-solver.txt
+          npm ci --prefix server/postgres
+          npm ci --prefix app
       - name: Verify
         env:
           GUARD_BASE: origin/${{ github.base_ref || 'main' }}
           GUARD_ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-change') && '1' || '0' }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then ./verify --full; else ./verify --fast; fi
+      - name: Build management UI and mobile bundles
+        run: |
+          npm run build
+          npm --prefix app run bundle:android -- --max-workers 1
+          npm --prefix app run bundle:ios -- --max-workers 1
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4

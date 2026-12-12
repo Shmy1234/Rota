@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchOrg } from "./api";
+import { fetchOrg, rotate, revoke, ApiError } from "./api";
 import { Activity } from "./components/Activity";
 import { SkipLink } from "./components/SkipLink";
 import { Availability } from "./components/Availability";
@@ -22,7 +22,7 @@ function readSession(): Session | undefined {
   if (!raw) return undefined;
   try {
     const session = JSON.parse(raw) as Session;
-    return session && Date.parse(session.expiresAt) > Date.now() ? session : undefined;
+    return session && (session.refreshToken || Date.parse(session.expiresAt) > Date.now()) ? session : undefined;
   } catch {
     return undefined;
   }
@@ -76,10 +76,40 @@ export function App() {
   }, [session, org]);
 
   const signIn = (next: Session) => { localStorage.setItem("rota:session", JSON.stringify(next)); setSession(next); };
-  const signOut = () => { localStorage.removeItem("rota:session"); setSession(undefined); location.hash = "#/schedule"; };
+  const signOut = () => {
+    if (session?.refreshToken) void revoke(session.refreshToken).catch(() => {});
+    localStorage.removeItem("rota:session");
+    setSession(undefined);
+    location.hash = "#/schedule";
+  };
+
+  useEffect(() => {
+    if (!session?.refreshToken) return;
+    const current = session.refreshToken;
+    let closed = false;
+    const renew = async () => {
+      const saved = readSession();
+      if (closed) return;
+      if (saved?.refreshToken !== current) return setSession(saved);
+      try {
+        const next = await rotate(current);
+        if (!closed && readSession()?.refreshToken === current) signIn(next);
+      } catch (error) {
+        if (closed) return;
+        if (error instanceof ApiError && error.status === 401) {
+          const latest = readSession();
+          if (latest?.refreshToken !== current) setSession(latest);
+          else signOut();
+        } else timer = window.setTimeout(attempt, 30000);
+      }
+    };
+    const attempt = () => navigator.locks ? navigator.locks.request("rota:renew", renew) : renew();
+    let timer = window.setTimeout(attempt, Math.max(0, Date.parse(session.expiresAt) - Date.now() - 60000));
+    return () => { closed = true; window.clearTimeout(timer); };
+  }, [session]);
   const ctx = useMemo(() => {
     const me = org?.people.find((p) => p.id === session?.personId);
-    return org && device && me ? { org, device, me } : undefined;
+    return org && device && me && session ? { org, device, me, token: session.token } : undefined;
   }, [org, device, session]);
 
   if (route === "demo" || route === "results") {

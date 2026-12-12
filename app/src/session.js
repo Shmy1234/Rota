@@ -1,4 +1,5 @@
 const SCHEMA = "CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)";
+const REFRESH_KEY = "rota.session.refresh";
 const TOKEN_KEY = "rota.session.token";
 const EXPIRY_MARGIN_MS = 60_000;
 
@@ -15,7 +16,19 @@ export async function signIn({ baseUrl, username, password, fetch }) {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }),
   });
   const { org } = await call(fetch, url("/v1/org"), { headers: { authorization: `Bearer ${login.token}` } });
-  return { baseUrl, token: login.token, personId: login.person.id, expiresAt: login.expiresAt, org };
+  return { baseUrl, ...(login.refreshToken && { refreshToken: login.refreshToken }), token: login.token, personId: login.person.id, expiresAt: login.expiresAt, org };
+}
+
+export async function renew(session, fetch, database, secrets) {
+  const response = await call(fetch, new URL("/v1/auth/refresh", session.baseUrl).toString(), {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ refreshToken: session.refreshToken }),
+  });
+  if (response.person.id !== session.personId) throw new Error("invalid_refresh");
+  const { token, refreshToken, expiresAt } = response;
+  const fresh = { ...session, token, refreshToken, expiresAt };
+  await saveSession(database, secrets, fresh);
+  return fresh;
 }
 
 export function isExpired(session, nowMs) {
@@ -32,8 +45,10 @@ async function writeRow(database, rest) {
     JSON.stringify(rest));
 }
 
-export async function saveSession(database, secrets, { token, ...rest }) {
+export async function saveSession(database, secrets, { token, refreshToken, ...rest }) {
   await database.execAsync(SCHEMA);
+  if (refreshToken) await secrets.setItemAsync(REFRESH_KEY, refreshToken);
+  else await secrets.deleteItemAsync(REFRESH_KEY);
   await secrets.setItemAsync(TOKEN_KEY, token);
   await writeRow(database, rest);
 }
@@ -48,11 +63,13 @@ export async function loadSession(database, secrets) {
     await writeRow(database, rest);
   }
   const token = (await secrets.getItemAsync(TOKEN_KEY)) ?? undefined;
-  return { ...rest, token };
+  const refreshToken = await secrets.getItemAsync(REFRESH_KEY);
+  return { ...rest, token, ...(refreshToken && { refreshToken }) };
 }
 
 export async function forgetSession(database, secrets) {
   await database.execAsync(SCHEMA);
+  await secrets.deleteItemAsync(REFRESH_KEY);
   await secrets.deleteItemAsync(TOKEN_KEY);
   await database.runAsync("DELETE FROM sessions WHERE id = 1");
 }

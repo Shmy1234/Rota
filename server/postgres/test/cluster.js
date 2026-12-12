@@ -34,7 +34,7 @@ export async function startCluster() {
   run(bin, "initdb", ["-D", data, "-U", "rota", "--auth=trust", "-E", "UTF8", "--no-instructions"]);
   const out = openSync(join(dir, "pg_ctl.txt"), "w");
   const started = spawnSync(join(bin, "pg_ctl"), ["-D", data, "-l", join(dir, "log.txt"), "-w", "-t", "30", "-o",
-    `-c listen_addresses=127.0.0.1 -c port=${port}`, "start"], { stdio: ["ignore", out, out], timeout: 60_000 });
+    `-c listen_addresses=127.0.0.1 -c port=${port}${process.platform === "win32" ? "" : " -k " + dir}`, "start"], { stdio: ["ignore", out, out], timeout: 60_000 });
   closeSync(out);
   if (started.status !== 0) throw new Error(`pg_ctl start failed, see ${dir}`);
   return {

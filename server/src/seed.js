@@ -74,7 +74,11 @@ export async function seedDemo({ ledger, org, clock }) {
   const shifts = demoShifts(nextMonday(nowMs));
   const creates = shifts.map(({ key, ...payload }) => ({ type: "create_shift", payload }));
   const assigns = placements(shifts, org).map((payload) => ({ type: "assign", payload }));
-  const ops = [...creates, ...assigns].map((op, index) => wire(index + 1, nowMs, op.type, op.payload));
+  const dates = [...new Set(shifts.map(s => s.start.slice(0, 10)))];
+  const availability = org.people.filter(p => p.kind === "staff").flatMap(({ id: personId }) =>
+    dates.map(date => ({ type: "set_availability", payload: { personId, date,
+      windows: [{ start: date + "T06:00:00Z", end: date + "T22:00:00Z" }] } })));
+  const ops = [...creates, ...assigns, ...availability].map((op, index) => wire(index + 1, nowMs, op.type, op.payload));
   const results = await ledger.submit(MANAGER, "seed-manager", ops);
   return { shifts: shifts.length, confirmed: results.filter((r) => r.outcome === "confirmed").length };
 }

@@ -82,3 +82,24 @@ test("concurrent claims from separate server instances confirm exactly one holde
   assert.deepEqual(seqs, [1, 2]);
   for (const server of servers) assert.equal((await server.ledger.state()).assignments.length, 1);
 });
+
+test("offline accept and withdrawal keep one verdict after reconnect and restart", { skip: skip() }, async () => {
+  const url = await freshDatabase();
+  const { ledger } = await open(url);
+  await ledger.submit("m1", "manager", [op(1, "create_shift", SHIFT),
+    op(2, "assign", { shiftId: "s1", personId: "p1" })]);
+  await ledger.submit("p1", "offer", [op(1, "propose_swap", {
+    swapId: "w1", shiftId: "s1", toPersonId: "p2", counterShiftId: null,
+  })]);
+  const accept = [op(1, "accept_swap", { swapId: "w1" })];
+  const withdraw = [op(3, "withdraw_swap", { swapId: "w1" })];
+  const accepted = await ledger.submit("p2", "phone", accept);
+  const restarted = (await open(url)).ledger;
+  const refused = await restarted.submit("m1", "manager", withdraw);
+  assert.equal(accepted[0].outcome, "confirmed");
+  assert.equal(refused[0].reason, "swap_closed");
+  assert.deepEqual(await restarted.submit("p2", "phone", accept), accepted);
+  const state = await restarted.state();
+  assert.equal(state.swaps.w1.status, "accepted");
+  assert.deepEqual(state.assignments, [{ shiftId: "s1", personId: "p2" }]);
+});

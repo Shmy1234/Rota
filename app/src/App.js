@@ -2,12 +2,12 @@ import { httpTransport } from "@rota/sync";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import { openDatabaseAsync } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SafeAreaView, Text } from "react-native";
 import { openCompanion } from "./companion.js";
 import { replicaStore } from "./replicaStore.js";
 import { Schedule } from "./Schedule.js";
-import { loadSession, saveSession, signIn } from "./session.js";
+import { isExpired, renew, loadSession, saveSession, signIn } from "./session.js";
 import { SignIn } from "./SignIn.js";
 import { syncNow } from "./syncNow.js";
 import { styles } from "./ui.js";
@@ -41,15 +41,28 @@ export default function App() {
     });
   }, []);
 
+  const refreshing = useRef(null);
   const act = useCallback(async (work) => {
     if (work) await work().catch((failure) => setStatus(failure.message));
     setView(companion.read());
+    if (session.refreshToken && isExpired(session, clock.now())) {
+      refreshing.current ??= renew(session, fetch, database, SecureStore).finally(() => { refreshing.current = null; });
+      try {
+        setSession(await refreshing.current);
+        return;
+      } catch (failure) {
+        if (failure.message !== "invalid_refresh") {
+          setStatus("Offline. Changes stay on this phone until you reconnect.");
+          return;
+        }
+      }
+    }
     const result = await syncNow({ companion, session, nowMs: clock.now(),
       transportFor: (token) => httpTransport({ baseUrl: session.baseUrl, token, fetch }) });
     setStatus(result.status);
     setNeedsSignIn(result.needsSignIn);
     setView(companion.read());
-  }, [companion, session]);
+  }, [companion, database, session]);
 
   useEffect(() => { if (companion) act(null); }, [companion, act]);
 

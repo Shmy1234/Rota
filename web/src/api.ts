@@ -15,13 +15,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function login(username: string, password: string, signal?: AbortSignal): Promise<Session> {
-  const body = await call<{ token: string; expiresAt: string; person: { id: string } }>("/v1/auth/login", {
+  const body = await call<{ refreshToken: string; token: string; expiresAt: string; person: { id: string } }>("/v1/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username, password }),
     signal,
   });
-  return { token: body.token, personId: body.person.id, expiresAt: body.expiresAt };
+  return { refreshToken: body.refreshToken, token: body.token, personId: body.person.id, expiresAt: body.expiresAt };
 }
 
 export async function fetchOrg(signal?: AbortSignal): Promise<Org> {
@@ -37,4 +37,28 @@ export async function fetchHead(token: string): Promise<number> {
 
 export async function fetchState(token: string): Promise<State> {
   return call<State>("/v1/state", { headers: { authorization: `Bearer ${token}` } });
+}
+
+function refreshBody(refreshToken: string) {
+  return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshToken }) };
+}
+
+export async function rotate(refreshToken: string): Promise<Session> {
+  const body = await call<Session & { person: { id: string } }>("/v1/auth/refresh", refreshBody(refreshToken));
+  return { token: body.token, refreshToken: body.refreshToken, expiresAt: body.expiresAt, personId: body.person.id };
+}
+
+export const revoke = (refreshToken: string) => call<void>("/v1/auth/logout", refreshBody(refreshToken));
+
+export type ProposalResult = {
+  status: "optimal" | "feasible" | "unknown" | "infeasible";
+  assignments: State["assignments"];
+  metrics: { undesirableSpread: number; preferSatisfied: number; preferTotal: number; avoidViolated: number };
+};
+
+export function generate(token: string, weekStart: string) {
+  return call<ProposalResult>("/v1/schedule/generate", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ weekStart }),
+  });
 }

@@ -56,3 +56,24 @@ test("demo seed covers all seven days, leaves open shifts, and respects staff ro
     assert.ok(total <= person.maxWeeklyMinutes);
   }
 });
+
+test("the demo has a full feasible schedule with and without OR-Tools", async () => {
+  const { scheduleProblem } = await import("../src/generate.js");
+  const { spawnSync } = await import("node:child_process");
+  const { pythonCommand, ROOT } = await import("../../acceptance/support/processes.js");
+  const { solutionViolations } = await import("../../acceptance/support/invariants.js");
+  const clock = { now: () => NOW };
+  const ledger = createLedger({ org, store: memoryLedgerStore(), clock });
+  await seedDemo({ ledger, org, clock });
+  const problem = scheduleProblem(org, await ledger.state(), "2026-12-14", 1234, NOW);
+  assert.equal(problem.shifts.length, 42);
+  for (const flags of [[], ["-S"]]) {
+    const result = spawnSync(pythonCommand(), [...flags, "-m", "rota_solver"], {
+      cwd: ROOT, input: JSON.stringify(problem), encoding: "utf8", timeout: 30000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const proposal = JSON.parse(result.stdout);
+    assert.ok(["optimal", "feasible"].includes(proposal.status), proposal.status);
+    assert.deepEqual(solutionViolations(problem, proposal), []);
+  }
+});

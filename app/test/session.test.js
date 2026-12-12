@@ -72,3 +72,20 @@ test("an expired or missing token is never sent and asks for sign-in", async () 
   assert.equal(tokenFor(SESSION, Date.parse(SESSION.expiresAt)), undefined);
   assert.equal(tokenFor({ ...SESSION, token: undefined }, before), undefined);
 });
+
+test("renewal rotates both secrets without putting either in the offline database", async () => {
+  const db = database();
+  const secrets = secureStore();
+  const saved = { ...SESSION, refreshToken: "old-refresh" };
+  await saveSession(db, secrets, saved);
+  const { renew } = await import("../src/session.js");
+  const fresh = await renew(saved, reply(200, {
+    token: "new-access", refreshToken: "new-refresh", person: { id: saved.personId }, expiresAt: saved.expiresAt,
+  }), db, secrets);
+  assert.equal(fresh.refreshToken, "new-refresh");
+  assert.deepEqual(await loadSession(db, secrets), fresh);
+  assert.doesNotMatch(db.native.prepare("SELECT data FROM sessions").get().data, /new-access|refresh/);
+  await assert.rejects(renew(fresh, reply(401, { error: "invalid_refresh" }), db, secrets), /invalid_refresh/);
+  await forgetSession(db, secrets);
+  assert.equal(secrets.items.size, 0);
+});

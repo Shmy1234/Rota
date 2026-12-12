@@ -45,12 +45,8 @@ Small businesses and campus organizations need fair schedules despite unreliable
 ## Key risks
 - The online mobile build and simulator route is not verified.
 - Merge convergence alone does not preserve exclusive scheduling constraints.
-## Open questions for the owner
-- Which online mobile build/simulator route and platform-neutral fallback should be verified?
-- Which availability, coverage and fairness constraints define the initial scheduling workflow?
-- Which permitted PostgreSQL and CPU runner route supports the complete release?
-## Release status (2026-12-12)
-- Ledger durability: fsynced single-line journal commits with torn-tail recovery, or SQLite store (`DATA_FILE=*.sqlite`). Offline swap conflicts resolve to one confirmed winner (tested in ledger and mobile companion).
-- React Native app (Expo SDK 58) with sign-in, schedule and swap flows bundles for Android and iOS; no native run yet.
-- PostgreSQL ledger (`LEDGER_STORE=postgres`) with advisory-lock serialization, tested on a temporary local PG 18 cluster. Mobile tokens in SecureStore with expiry handling; screen states tested in jest-expo.
-- Next gate: emulator run with offline swap scenario (no SDK installed), then OR-Tools solver. Audit: `docs/upstream-audit.md`.
+## Local release status
+- PostgreSQL 18 passed isolated HTTP and ledger tests, including restart and contested offline swaps. SQLite replica recovery and Jest Expo screens passed locally.
+- Manager generation uses one OR-Tools worker or bounded Python fallback. Confirmed assignments remain fixed. Review and atomic publish are available from the week grid.
+- Web and Expo renew sessions with single-use refresh tokens. Server process restarts clear refresh digests. See README.md for lifecycle and setup.
+- See PROGRESS.md for verification and device limitations. No deployment or hosted CI run is implied.
