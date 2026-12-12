@@ -8,3 +8,4 @@ export { emptyModel, toState } from "./model.js";
 export { applyNonExclusive } from "./nonexclusive.js";
 export { applyExclusive } from "./exclusive.js";
 export { replayEntry } from "./replay.js";
+export { mondayOf } from "./schedule.js";

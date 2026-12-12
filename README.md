@@ -3,7 +3,7 @@
 **Two offline workers can claim the last shift. Only one can be confirmed.**
 Rota combines durable local replicas and hybrid logical clocks with a single server ledger that preserves scheduling constraints and returns an explicit verdict for every exclusive action.
 
-**TypeScript / React / Vite / Fastify / SQLite companion** | **161 recorded passing tests** | **Seeded conflict simulation + measured HTTP behavior**
+**TypeScript / React / Vite / Fastify / SQLite companion** | **190 Node tests and 5 Jest Expo tests passed** | **Seeded conflict simulation + measured HTTP behavior**
 
 [Sahil Regonda](https://github.com/Shmy1234) | [Interactive tour](#60-second-interactive-demo) | [Engineering specification](docs/spec.md)
 
@@ -18,13 +18,12 @@ Rota combines durable local replicas and hybrid logical clocks with a single ser
 | Concurrent claim race over HTTP (two offline clients, one slot) | exactly one confirmed, one rejected `capacity_full` | measured, in-process Fastify server | `node --test server/test/app.test.js` |
 | Unit, server and web-logic tests (core, sync, server, seed, web) | 125 of 125 passing | measured | `node --test packages server web` |
 | Mobile companion claim workflow (SQLite replica store via `node:sqlite`, two offline claims, restart, one confirmed, one `capacity_full`) | 1 of 1 passing | measured, no device | `node --test app/test` |
-| Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 161 of 161 passing (0 failures) | measured | `npm test` |
 | Two-phone demo in Chrome, both reconnection orders against the running server | first phone to reconnect confirmed, the other rejected `capacity_full`, in both orders | measured, local Chrome via Playwright | `node scripts/check-demo.cjs` (needs `npm run demo`; set `ROTA_WEB_URL` if Vite uses another port) |
 | Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; the script's two theme passes now render the one fixed palette) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
 
 The two browser scripts need Chrome and load Playwright and axe-core from `ROTA_PLAYWRIGHT` and `ROTA_AXE` when those are set; neither is a dependency of this repo.
 
-No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
+The local verification run used PostgreSQL 18 and OR-Tools on Windows. Device behavior remains unverified.
 
 ## Problem
 
@@ -111,21 +110,28 @@ Follow this one-minute path: **Schedule** (queue an offline action) | **`#/demo`
 
 ## Verification & Reproducibility
 
-Run the tests and web build:
+Use Node 26, Python 3.11 and PostgreSQL binaries. Set PG_BIN to the directory containing initdb and pg_ctl if outside the Windows PostgreSQL 18 default. On Linux run as a non-root user. In PowerShell run
 
 ```powershell
-npm test
+npm ci
+npm ci --prefix server/postgres
+npm ci --prefix app
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-solver.txt
+bash ./verify --fast
 npm run build
 ```
 
-Repository checks: `bash ./verify --fast`, `python scripts/guard.py docs`, and `python scripts/guard.py hygiene`.
+On Linux use `.venv/bin/python`. The test runner creates disposable loopback databases and enables all acceptance cases. Jest Expo runs serially after the Node tests. See [local evidence](PROGRESS.md).
 
-`npm test` runs the unit, server, web-logic, companion and 14 activated engine acceptance tests (plus 21 expected-failure acceptance tests for the unbuilt PostgreSQL store and solver).
+## Manager workflow
 
-## Scope & Limitations
+Run `npm run demo` and sign in as Maya. Choose Generate schedule on the seeded week, review the coverage, late shift spread and proposed assignments, then publish the week. Generation reads confirmed data. Publication queues one operation and the ledger can reject a stale proposal atomically. Demo staff have 35-hour weekly limits and daily 06:00 to 22:00 availability.
 
-- **Schedule generation is not built.** The OR-Tools solver (Milestone 2) and the generate-and-publish flow are specified in `docs/spec.md` but not implemented. The manager assigns and unassigns by hand.
-- **The server is not backed by PostgreSQL yet.** It keeps the ledger in memory and can journal every acknowledged outcome to an append-only file (`DATA_FILE`). The 11 server acceptance tests and 10 solver/publish acceptance tests stay marked as expected failures until PostgreSQL and the solver exist.
-- **No native app yet.** `app/` holds only the mobile companion's claim workflow and its SQLite store, tested on Node with `node:sqlite` standing in for `expo-sqlite`. The Expo screens and an Android emulator run are not built (see `.plans/rota-mobile-design-spec.md`). The web app stores its replica in `localStorage`, so nothing here is evidence of on-device offline behaviour.
-- **Offline mode is simulated by a toggle** in the app (plus real network failures). Persistence across reloads is covered by the replica log; the toggle itself resets on reload.
-- Demo logins are the fixture's demo passwords, shown on the login page. Do not reuse this setup for real data.
+The Python child uses one CP-SAT worker. Without OR-Tools it tries a bounded search for full feasible coverage. Timeout without a solution returns unknown. Install the solver requirements for optimization and the full test suite.
+
+## Local limits
+
+- Use a private fixture and a random TOKEN_SECRET of at least 32 bytes outside the demo. Set LEDGER_STORE=postgres and DATABASE_URL for PostgreSQL. DATA_FILE ending in .sqlite selects SQLite in file mode.
+- Access tokens expire after 12 hours. Refresh tokens rotate once per use with an absolute 30-day deadline. Logout revokes refresh. Issued access tokens remain valid until expiry. PostgreSQL and SQLite keep SHA-256 refresh digests in rota_sessions alongside the ledger. A file journal uses a separate SQLite database at DATA_FILE.sessions.sqlite. Preserve that file across restarts. Memory-only runs lose sessions on exit. Web sessions use local storage. Mobile secrets use SecureStore.
+- The Expo exports are JavaScript bundles. Native builds and physical airplane-mode recovery remain unverified.

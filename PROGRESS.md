@@ -1,20 +1,19 @@
-# PROGRESS (rewrite each session; newest state only)
+# Rota local release readiness
 
-## Current goal
-Design v5 on `design/v5`: sunrise cafe palette on warm paper, mobile-first agenda, `#/results` kept.
+Verified on work/release-readiness with Node 26.13.1, Python 3.11, OR-Tools 9.14.6206 and isolated PostgreSQL 18.7 on Windows.
 
-## Delivered
-- One fixed light palette; theme toggle and prefers-color-scheme switching removed.
-- Staff land on My shifts as a dated agenda; new `#/available` and `#/pending` routes.
-- 390 px bottom navigation with Shifts, Pending and More.
-- Claim and swap open a confirmation sheet with the slot count, overlap and availability warnings; duplicate taps guarded, focus returns to the shift.
-- Two-phone demo shows both phones side by side with a stage list on desktop and a phone switcher on mobile.
-- Screenshots at 1440 and 390 in `docs/images/`.
+- Git Bash ./verify --fast passed. Evidence in artifacts/verify/20261212T161544Z. All 190 Node tests passed, zero skipped. Jest Expo passed 5 screen tests in one suite. Root format, lint and typecheck scripts are absent. The web build runs tsc --noEmit.
+- The 11 HTTP and 10 schedule-generation acceptance cases ran with expected failures disabled. The 25-person case took 1.56 seconds in this run. Both CP-SAT and the dependency-free fallback covered the seeded week under independent checks.
+- Tested competing offline swap accept and withdrawal, SQLite replica reopening, PostgreSQL replay and HTTP restart. Refresh tests cover parallel reuse, access expiry, absolute expiry, logout and secure mobile storage.
+- npm run build passed. Offline Expo exports with --max-workers 1 produced Android and iOS Hermes bundles. No native device or airplane-mode run was available.
+- Local ZIP under artifacts/release includes source, web build and mobile exports. Install dependencies per README.md. No dependency caches, private environment or databases included.
+- Only protected edit is .github/workflows/verify.yml. Hosted CI and its protected-change approval remain outside local verification. No guard or acceptance edits. No push or deployment.
+- Logout revokes renewal, and existing access tokens live until expiry. The fallback targets feasibility only. The demo uses synthetic availability and 35-hour weekly caps.
 
-## Verification
-- `npm test`: 161 passing. `npm run build`: pass. `./verify --fast`: pass.
-- `scripts/check-demo.cjs`: both reconnection orders pass. `scripts/check-a11y.cjs`: 28 checks, 0 with axe violations or overflow.
+## Durable refresh sessions
 
-## Remaining limitations
-- `app/` has no React Native or Expo dependencies, so no native screens were added.
-- PostgreSQL store and solver remain unbuilt.
+PostgreSQL and SQLite now rotate the SHA-256 digest with one conditional UPDATE. File journals use a sibling .sessions.sqlite database. Memory-only runs remain ephemeral.
+
+- All 17 focused Node tests passed with one worker and no skips (artifacts/session-pass.log). Two independent stores competed for one token. Tests covered reopening, logout, absolute expiry and native renewal with simulated storage.
+- HTTP smoke checks passed through three clean server processes each for SQLite and file journals. Login survived restart, rotation succeeded and both consumed and signed-out tokens were rejected after another restart.
+- This pass reused unchanged web and Expo builds for the local archive. No full suite rerun or device test.

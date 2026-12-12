@@ -17,4 +17,4 @@ export type Operation = { type: string; payload: Record<string, unknown> };
 export type Queued = Operation & { clientSeq: number };
 export type View = { confirmed: State; local: State; pending: Queued[]; rejected: (Queued & { reason: string })[] };
 export type OpStatus = { status: "pending" | "accepted" | "confirmed" | "rejected"; seq?: number; reason?: string };
-export type Session = { token: string; personId: string; expiresAt: string };
+export type Session = { refreshToken?: string; token: string; personId: string; expiresAt: string };

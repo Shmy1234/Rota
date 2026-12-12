@@ -1,3 +1,4 @@
+import { registerGeneration } from "./generate.js";
 import Fastify from "fastify";
 import { ParseError } from "@rota/core";
 import { DeviceBoundError, IdempotencyMismatchError, SequenceGapError } from "@rota/sync";
@@ -6,7 +7,7 @@ const MAX_BATCH = 500;
 const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 1000;
 const BODY_LIMIT = 1024 * 1024;
-const PUBLIC_PATHS = new Set(["/v1/auth/login", "/v1/health", "/v1/org"]);
+const PUBLIC_PATHS = new Set(["/v1/auth/refresh", "/v1/auth/logout", "/v1/auth/login", "/v1/health", "/v1/org"]);
 
 function refusal(error) {
   if (error instanceof ParseError) return [400, "invalid_request"];
@@ -54,13 +55,25 @@ export function buildApp({ config, org, ledger, auth, loggerStream }) {
   app.get("/v1/org", async () => ({ org }));
   app.get("/v1/state", async () => ledger.state());
 
+  app.post("/v1/auth/refresh", async (request, reply) => {
+    const session = await auth.refresh(request.body?.refreshToken);
+    if (!session) return reply.code(401).send({ error: "invalid_refresh" });
+    const { status, ...body } = session;
+    return reply.header("cache-control", "no-store").send(body);
+  });
+
+  app.post("/v1/auth/logout", async (request, reply) => {
+    await auth.logout(request.body?.refreshToken);
+    return reply.code(204).send();
+  });
+
   app.post("/v1/auth/login", async (request, reply) => {
     const { username, password } = request.body ?? {};
     if (typeof username !== "string" || typeof password !== "string") {
       return reply.code(400).send({ error: "invalid_request" });
     }
     const { status, error, ...body } = await auth.login(username, password);
-    return reply.code(status).send(error ? { error } : body);
+    return reply.header("cache-control", "no-store").code(status).send(error ? { error } : body);
   });
 
   app.get("/v1/ops", async (request, reply) => {
@@ -81,5 +94,6 @@ export function buildApp({ config, org, ledger, auth, loggerStream }) {
     return { results };
   });
 
+  registerGeneration(app, org, ledger, config);
   return app;
 }

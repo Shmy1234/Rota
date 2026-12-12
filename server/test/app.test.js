@@ -207,3 +207,21 @@ test("fileJournal replays acknowledged operations and device bindings across ser
     rmSync(dir, { recursive: true, force: true });
   }
 });
+test("refresh rotates once, survives access expiry and respects logout and absolute expiry", async () => {
+  const env = await start();
+  const login = () => env.login("cal", "demo-cal-2030");
+  const refresh = (refreshToken) => env.request("/v1/auth/refresh", { body: { refreshToken } });
+  const first = await login();
+  env.world.nowMs += TOKEN_LIFETIME_SECONDS * 1000;
+  const results = await Promise.all([refresh(first.refreshToken), refresh(first.refreshToken)]);
+  assert.deepEqual(results.map(r => r.statusCode).sort(), [200, 401]);
+  const next = results.find(r => r.statusCode === 200).json();
+  assert.notEqual(next.refreshToken, first.refreshToken);
+  assert.equal((await env.request("/v1/state", { token: next.token })).statusCode, 200);
+  await env.request("/v1/auth/logout", { body: { refreshToken: next.refreshToken } });
+  assert.equal((await refresh(next.refreshToken)).statusCode, 401);
+  const last = await login();
+  env.world.nowMs = Date.parse(last.refreshExpiresAt);
+  assert.equal((await refresh(last.refreshToken)).statusCode, 401);
+  await env.app.close();
+});

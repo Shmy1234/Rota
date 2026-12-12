@@ -9,10 +9,10 @@ function Evidence() {
         <p className="result-foot">Engine acceptance tests: <strong>14 of 14</strong> · 9 scenarios</p>
       </article>
       <article className="panel">
-        <p className="eyebrow">measured · full test command</p>
-        <p className="result-value">161 of 161</p>
+        <p className="eyebrow">measured · Node tests</p>
+        <p className="result-value">190 of 190</p>
         <h2>Passing (0 failures)</h2>
-        <p>Includes 14 activated engine tests and 21 expected-failure Postgres/solver tests.</p>
+        <p>Includes 11 PostgreSQL HTTP tests and 10 solver and publishing tests. Five Jest Expo screen tests also passed.</p>
         <p className="result-foot mono">npm test</p>
       </article>
       <article className="panel">
@@ -61,7 +61,7 @@ export function Results() {
       <Evidence />
       <SupportingResults />
       <ConflictSummary />
-      <p className="muted results-scope">No solver, PostgreSQL or real-device numbers exist yet. Offline connection is simulated in the demo. Axe alone does not establish WCAG conformance.</p>
+      <p className="muted results-scope">Local verification used PostgreSQL 18 and one CPU solver worker. No device run yet. Offline connection is simulated in the demo. Axe alone does not establish WCAG conformance.</p>
     </section>
   );
 }

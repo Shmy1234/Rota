@@ -3,6 +3,7 @@ import { useApp, useSnapshot } from "../context";
 import { DAY_MS, dayLabel, dayName, dateOf, holders, mondayOf, instantMs, nameOf } from "../format";
 import { matchesShiftFilter, nextGridCoord } from "../scheduleNav";
 import type { Shift } from "../types";
+import { Proposal } from "./Proposal";
 import { NewShift } from "./NewShift";
 import { ShiftCard } from "./ShiftCard";
 
@@ -101,6 +102,7 @@ export function Schedule({ available = false }: { available?: boolean }) {
           )}
         </div>
       </div>
+      {me.kind === "manager" && slots > filled && <Proposal key={monday} weekStart={dateOf(monday)} />}
       <div className="schedule-actions">
         <div className="filters" role="group" aria-label="Filter shifts">
         <button className="btn small" type="button" aria-pressed={roleFilter === "all"} onClick={() => setRoleFilter("all")}>All roles</button>

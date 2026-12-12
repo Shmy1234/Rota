@@ -103,6 +103,7 @@ test("a malformed operation refuses the whole batch", async () => {
   await assert.rejects(ledger.submit("m1", "dm", [createShift(1), bad]), ParseError);
   await assert.rejects(ledger.submit("m1", "dm", [{ ...createShift(1), hlc: { wallMs: -1, counter: 0 } }]), ParseError);
   assert.equal((await ledger.read(0, 10)).head, 0);
+  assert.deepEqual(await ledger.state(), await makeLedger().ledger.state());
 });
 
 test("a client id belongs to the first person who uses it", async () => {
@@ -218,4 +219,69 @@ test("journal replay preserves multi-client rejections, idempotency, and device 
   assert.deepEqual(await restored.state(), await ledger.state());
   assert.deepEqual(await restored.submit("p2", "d2", [p2Claim]), c2);
   await assert.rejects(restored.submit("p1", "d2", []), DeviceBoundError);
+});
+
+test("a rejected first batch with a sequence gap leaves no device binding and no journal events", async () => {
+  const events = [];
+  const journal = { events: [], append: (event) => events.push(structuredClone(event)) };
+  const { ledger } = makeLedger({ store: memoryLedgerStore(journal) });
+  await assert.rejects(ledger.submit("p1", "d1", [createShift(2)]), SequenceGapError);
+  assert.deepEqual(events, []);
+  assert.deepEqual(await ledger.submit("p2", "d1", []), []);
+  assert.deepEqual(events, [{ bind: ["d1", "p2"] }]);
+});
+
+test("a throwing transaction rolls back every change it staged", async () => {
+  const events = [];
+  const store = memoryLedgerStore({ events: [], append: (event) => events.push(event) });
+  const failure = new Error("boom");
+  await assert.rejects(store.transaction((tx) => {
+    tx.bindClient("d9", "p1");
+    tx.record({ clientId: "d9", clientSeq: 1, outcome: "accepted" }, { type: "x" });
+    throw failure;
+  }), failure);
+  const seen = await store.transaction((tx) => [tx.clientPerson("d9"), tx.head(), tx.lastClientSeq("d9"),
+    tx.outcomeOf("d9", 1)]);
+  assert.deepEqual(seen, [undefined, 0, 0, undefined]);
+  assert.deepEqual(events, []);
+});
+
+test("an offline accept and an offline withdrawal of one swap settle on one durable winner", async () => {
+  const events = [];
+  const journal = { events: [], append: (event) => events.push(structuredClone(event)) };
+  const { ledger } = makeLedger({ store: memoryLedgerStore(journal) });
+  const second = { ...SHIFT, shiftId: "s2", start: "2030-01-09T07:00:00Z", end: "2030-01-09T13:00:00Z" };
+  await ledger.submit("m1", "dm", [createShift(1), createShift(2, second),
+    op(3, "assign", { shiftId: "s1", personId: "p1" }), op(4, "assign", { shiftId: "s2", personId: "p2" })]);
+  await ledger.submit("p1", "d1", [op(1, "propose_swap",
+    { swapId: "w1", shiftId: "s1", toPersonId: "p2", counterShiftId: "s2" })]);
+  const withdraw = op(5, "withdraw_swap", { swapId: "w1" });
+  const accept = op(1, "accept_swap", { swapId: "w1" });
+  const [won] = await ledger.submit("p2", "d2", [accept]);
+  const [lost] = await ledger.submit("m1", "dm", [withdraw]);
+  assert.equal(won.outcome, "confirmed");
+  assert.deepEqual([lost.outcome, lost.reason], ["rejected", "swap_closed"]);
+  const state = await ledger.state();
+  const restored = makeLedger({ store: memoryLedgerStore({ events, append: () => undefined }) }).ledger;
+  assert.deepEqual(await restored.state(), state);
+  assert.deepEqual(await restored.submit("m1", "dm", [withdraw]), [lost]);
+  assert.deepEqual(await restored.submit("p2", "d2", [accept]), [won]);
+});
+
+test("a journal with commit receives each transaction as one call", async () => {
+  const commits = [];
+  const store = memoryLedgerStore({ events: [], commit: (events) => commits.push(structuredClone(events)) });
+  const { ledger } = makeLedger({ store });
+  await ledger.submit("m1", "dm", [createShift(1), claim(2, "p1")]);
+  await ledger.read(0, 10);
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0].length, 3);
+});
+
+test("a failing journal commit rejects the batch and leaves memory unchanged", async () => {
+  const store = memoryLedgerStore({ events: [], commit: () => { throw new Error("disk full"); } });
+  const { ledger } = makeLedger({ store });
+  await assert.rejects(ledger.submit("m1", "dm", [createShift(1)]), /disk full/);
+  assert.equal((await ledger.read(0, 10)).head, 0);
+  assert.deepEqual(await ledger.state(), await makeLedger().ledger.state());
 });
