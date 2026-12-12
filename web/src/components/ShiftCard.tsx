@@ -1,6 +1,7 @@
+import { ActionSheet } from "./ActionSheet";
 import { useId, useRef, useState } from "react";
 import type { Device } from "../device";
-import { holders, nameOf, timeRange, instantMs } from "../format";
+import { holders, nameOf, timeRange, instantMs, shiftLabel } from "../format";
 import type { Org, Person, Queued, Shift, State } from "../types";
 
 type Props = {
@@ -23,6 +24,11 @@ function availableFor(state: State, personId: string, shift: Shift): boolean {
 
 export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact, cellKey, onNavigate }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimError, setClaimError] = useState(false);
+  const claimLock = useRef(false);
+  const shiftRef = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState("");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const unavailHintId = useId();
@@ -45,6 +51,33 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   const showUnavail = canClaim && !full && !availableFor(state, me.id, shift);
   const pref = state.preferences[me.id]?.[shiftId];
 
+  const overlap = claimOpen && state.assignments.some(({ shiftId: id, personId }) => {
+    const other = state.shifts[id];
+    return personId === me.id && id !== shiftId && other && !other.cancelled
+      && instantMs(other.start) < instantMs(shift.end) && instantMs(shift.start) < instantMs(other.end);
+  });
+
+  const closeClaim = () => {
+    if (!claimLock.current) setClaimOpen(false);
+  };
+
+  const confirmClaim = async () => {
+    if (claimLock.current || !canClaim || full) return;
+    claimLock.current = true;
+    setClaimBusy(true);
+    setClaimError(false);
+    try {
+      await device.submit({ type: "claim_shift", payload: { shiftId, personId: me.id } });
+      setClaimOpen(false);
+      requestAnimationFrame(() => shiftRef.current?.focus());
+    } catch {
+      setClaimError(true);
+    } finally {
+      claimLock.current = false;
+      setClaimBusy(false);
+    }
+  };
+
   const stopConfirming = () => {
     setConfirming(false);
     cancelRef.current?.focus();
@@ -63,6 +96,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
 
   return (
     <article
+      ref={shiftRef}
       className={`shift ${shift.cancelled ? "cancelled" : ""} ${full ? "full" : ""}`}
       data-role={shift.role}
       tabIndex={compact ? undefined : 0}
@@ -108,10 +142,28 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           type="button"
           aria-label={`Claim ${shift.role} ${range}`}
           aria-describedby={showUnavail ? unavailHintId : undefined}
-          onClick={() => submit("claim_shift", { shiftId, personId: me.id })}
+          onClick={() => { setClaimError(false); setClaimOpen(true); }}
         >
           Claim
         </button>
+      )}
+      {claimOpen && (
+        <ActionSheet title="Claim this shift?" onClose={closeClaim}>
+          <div className="sheet-details">
+            <strong>{shiftLabel(shift)} {org.timezone}</strong>
+            <p>{full ? "All slots are filled." : `${shift.capacity - held.length} of ${shift.capacity} slots open`}</p>
+          </div>
+          <p>Your claim saves on this device and stays pending until the server checks it.</p>
+          {!canClaim && !claimBusy && <p className="hint">This shift is no longer available for you to claim.</p>}
+          {showUnavail && <p className="hint">You have not marked yourself available.</p>}
+          {overlap && <p className="hint">This overlaps one of your confirmed shifts.</p>}
+          {claimError && <p className="banner bad" role="alert">Could not save your claim. Try again.</p>}
+          <div className="modal-actions">
+            <button className="btn" type="button" onClick={closeClaim} disabled={claimBusy}>Cancel</button>
+            <button className="btn primary" type="button" disabled={claimBusy || !canClaim || full}
+              onClick={() => void confirmClaim()}>{claimBusy ? "Saving…" : "Confirm claim"}</button>
+          </div>
+        </ActionSheet>
       )}
       {canClaim && full && <span className="muted">Full</span>}
       {showUnavail && (

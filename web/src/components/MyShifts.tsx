@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { ActionSheet } from "./ActionSheet";
+import { useRef, useState } from "react";
 import { useApp, useSnapshot } from "../context";
 import { holders, nameOf, newId, shiftLabel, timeRange, dayLabel, instantMs } from "../format";
 
@@ -7,53 +8,65 @@ function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) 
   const state = useSnapshot(device).view.local;
   const [to, setTo] = useState("");
   const [counter, setCounter] = useState("");
-  const selectRef = useRef<HTMLSelectElement>(null);
   const shift = state.shifts[shiftId];
   const options = org.people.filter((p) => p.kind === "staff" && p.id !== me.id && p.roles.includes(shift.role));
   const theirs = state.assignments.filter((a) => a.personId === to && state.shifts[a.shiftId]);
 
-  useEffect(() => {
-    selectRef.current?.focus();
-  }, []);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const saving = useRef(false);
 
-  const send = (event: React.FormEvent) => {
+  const close = () => { if (!saving.current) onDone(); };
+  const send = async (event: React.FormEvent) => {
     event.preventDefault();
-    void device.submit({
-      type: "propose_swap",
-      payload: { swapId: newId("swap"), shiftId, toPersonId: to, counterShiftId: counter || null },
-    });
-    onDone();
+    if (saving.current || !to) return;
+    saving.current = true;
+    setBusy(true);
+    setError(false);
+    try {
+      await device.submit({
+        type: "propose_swap",
+        payload: { swapId: newId("swap"), shiftId, toPersonId: to, counterShiftId: counter || null },
+      });
+      onDone();
+    } catch {
+      setError(true);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
 
   return (
+    <ActionSheet title="Offer a swap" onClose={close}>
+      <div className="sheet-details"><strong>{shiftLabel(shift)} {org.timezone}</strong></div>
+      <p>The offer saves on this device. If accepted, the exchange needs server confirmation.</p>
     <form
-      className="formrow inline"
+      className="sheet-form"
       aria-label={`Offer swap for ${shiftLabel(shift)}`}
-      onSubmit={send}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          onDone();
-        }
-      }}
+      onSubmit={(event) => void send(event)}
     >
       <label>
         Offer to
-        <select ref={selectRef} value={to} onChange={(e) => { setTo(e.target.value); setCounter(""); }} required>
+        <select value={to} onChange={(e) => { setTo(e.target.value); setCounter(""); }} required disabled={busy}>
           <option value="">Choose…</option>
           {options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
       <label>
         In return
-        <select value={counter} onChange={(e) => setCounter(e.target.value)} disabled={!to}>
+        <select value={counter} onChange={(e) => setCounter(e.target.value)} disabled={!to || busy}>
           <option value="">Nothing (give it away)</option>
           {theirs.map((a) => <option key={a.shiftId} value={a.shiftId}>{shiftLabel(state.shifts[a.shiftId])}</option>)}
         </select>
       </label>
-      <button className="btn primary small" type="submit" disabled={!to}>Send offer</button>
-      <button className="btn small" type="button" onClick={onDone}>Close</button>
+      {error && <p className="banner bad" role="alert">Could not save your offer. Try again.</p>}
+      <div className="modal-actions">
+        <button className="btn" type="button" onClick={close} disabled={busy}>Cancel</button>
+        <button className="btn primary" type="submit" disabled={!to || busy}>{busy ? "Saving…" : "Send offer"}</button>
+      </div>
     </form>
+    </ActionSheet>
   );
 }
 
@@ -78,8 +91,13 @@ export function MyShifts() {
 
   return (
     <section aria-labelledby="mine-title">
-      <p className="eyebrow">Personal schedule</p>
-      <h1 id="mine-title">My shifts</h1>
+      <div className="toolbar agenda-title">
+        <div>
+          <p className="eyebrow">Personal schedule · {org.timezone}</p>
+          <h1 id="mine-title">My shifts</h1>
+        </div>
+        <a className="btn primary" href="#/available">Available shifts</a>
+      </div>
       <div className="summary">
         <div className="row">
           <span><span className="mono">{hours.toFixed(1)} h</span> confirmed of <span className="mono">{maxHours} h</span> weekly limit</span>
@@ -99,7 +117,7 @@ export function MyShifts() {
       {ids.length === 0 ? (
         <div className="empty"><h2>No shifts yet</h2><p className="muted">Claim an open shift from the schedule. It stays pending until the server confirms it.</p></div>
       ) : (
-        <ul className="plain list">
+        <ul className="plain list agenda-list">
           {ids.map((id) => {
             const shift = state.shifts[id];
             const confirmed = mine.includes(id);
@@ -108,11 +126,13 @@ export function MyShifts() {
             return (
               <li key={id} className={`row-card ${confirmed ? "" : "ghost"}`}>
                 <div>
-                  <strong>{dayLabel(instantMs(shift.start))}</strong> <span className="mono">{timeRange(shift)}</span> <span className={`role r-${shift.role}`}>{shift.role}</span>
+                  <p className="agenda-date">{dayLabel(instantMs(shift.start))}</p>
+                  <strong className="agenda-time">{timeRange(shift)}</strong>{" "}
+                  <span className={`role r-${shift.role}`}>{shift.role}</span>
                   {shift.undesirable && <span className="chip warnchip">late</span>}
                   <div className="muted">
                     {confirmed
-                      ? `With ${holders(state, id).filter((p) => p !== me.id).map((p) => nameOf(org, p)).join(", ") || "nobody else"}`
+                      ? `Confirmed · ${holders(state, id).filter((p) => p !== me.id).map((p) => nameOf(org, p)).join(", ") || "Working solo"}`
                       : "Pending: waiting for the server"}
                   </div>
                 </div>
@@ -136,17 +156,15 @@ export function MyShifts() {
                     >
                       Avoid
                     </button>
-                    {open !== id && (
                       <button
                         className="btn small"
                         type="button"
-                        aria-expanded={false}
+                        aria-haspopup="dialog"
                         aria-label={`Offer swap for ${label}`}
                         onClick={() => setOpen(id)}
                       >
                         Offer swap
                       </button>
-                    )}
                   </div>
                 )}
                 {open === id && <SwapForm shiftId={id} onDone={() => setOpen(undefined)} />}
