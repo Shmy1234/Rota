@@ -42,12 +42,17 @@ function replay(data, events) {
   }
 }
 
+function commitEvents(journal, staged) {
+  if (journal.commit) journal.commit(staged);
+  else for (const event of staged) journal.append(event);
+}
+
 async function commitOrRollback(data, journal, work) {
   const staged = [];
   const undo = [];
   try {
     const result = await work(createTransaction(data, (event) => staged.push(event), undo));
-    for (const event of staged) journal.append(event);
+    if (staged.length > 0) commitEvents(journal, staged);
     return result;
   } catch (error) {
     for (const revert of undo.reverse()) revert();

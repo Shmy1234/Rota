@@ -103,6 +103,7 @@ test("a malformed operation refuses the whole batch", async () => {
   await assert.rejects(ledger.submit("m1", "dm", [createShift(1), bad]), ParseError);
   await assert.rejects(ledger.submit("m1", "dm", [{ ...createShift(1), hlc: { wallMs: -1, counter: 0 } }]), ParseError);
   assert.equal((await ledger.read(0, 10)).head, 0);
+  assert.deepEqual(await ledger.state(), await makeLedger().ledger.state());
 });
 
 test("a client id belongs to the first person who uses it", async () => {
@@ -265,4 +266,22 @@ test("an offline accept and an offline withdrawal of one swap settle on one dura
   assert.deepEqual(await restored.state(), state);
   assert.deepEqual(await restored.submit("m1", "dm", [withdraw]), [lost]);
   assert.deepEqual(await restored.submit("p2", "d2", [accept]), [won]);
+});
+
+test("a journal with commit receives each transaction as one call", async () => {
+  const commits = [];
+  const store = memoryLedgerStore({ events: [], commit: (events) => commits.push(structuredClone(events)) });
+  const { ledger } = makeLedger({ store });
+  await ledger.submit("m1", "dm", [createShift(1), claim(2, "p1")]);
+  await ledger.read(0, 10);
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0].length, 3);
+});
+
+test("a failing journal commit rejects the batch and leaves memory unchanged", async () => {
+  const store = memoryLedgerStore({ events: [], commit: () => { throw new Error("disk full"); } });
+  const { ledger } = makeLedger({ store });
+  await assert.rejects(ledger.submit("m1", "dm", [createShift(1)]), /disk full/);
+  assert.equal((await ledger.read(0, 10)).head, 0);
+  assert.deepEqual(await ledger.state(), await makeLedger().ledger.state());
 });

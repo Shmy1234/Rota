@@ -58,14 +58,19 @@ export function createLedger({ org: rawOrg, store, clock }) {
   }
 
   return Object.freeze({
-    submit: (actorId, clientId, rawOps) =>
-      store.transaction((tx) => {
+    submit: (actorId, clientId, rawOps) => {
+      const run = store.transaction((tx) => {
         const operations = parseBatch(clientId, rawOps);
         bindDevice(tx, actorId, clientId);
         catchUp(tx);
         checkBatchOrder(tx, clientId, operations);
         return operations.map((operation) => process(tx, actorId, clientId, operation));
-      }),
+      });
+      return run.catch((error) => {
+        Object.assign(cache, { model: emptyModel(), head: 0 });
+        throw error;
+      });
+    },
     read: (afterSeq, limit) =>
       store.transaction((tx) => ({ entries: tx.read(afterSeq, limit), head: tx.head() })),
     state: () =>
