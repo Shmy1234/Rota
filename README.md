@@ -1,14 +1,36 @@
-# Rota
+# Rota | Offline scheduling with explicit consistency
 
-Offline-first shift scheduling for a small cafe: everyone keeps working without signal, and a shift is never shown as confirmed until the server has checked it against everything else.
+**Two offline workers can claim the last shift. Only one can be confirmed.**
+Rota combines durable local replicas and hybrid logical clocks with a single server ledger that preserves scheduling constraints and returns an explicit verdict for every exclusive action.
+
+**TypeScript / React / Vite / Fastify / SQLite companion** | **161 recorded passing tests** | **Seeded conflict simulation + measured HTTP behavior**
+
+[Sahil Regonda](https://github.com/Shmy1234) | [Interactive tour](#60-second-interactive-demo) | [Engineering specification](docs/spec.md)
 
 ![Week grid as a manager in dark theme, showing open barista slots and one pending offline assignment](docs/images/schedule-desktop-dark.png)
+
+## Headline Performance & Verification Metrics
+
+| Result | Value | Label | Produced by |
+|---|---|---|---|
+| Engine acceptance tests passing (200 randomized offline histories converge, no hard-constraint violation, no lost edit, same seed gives same log, 9 scenarios) | 14 of 14 | simulated (seeded histories, in-memory ledger) | `node --test --test-concurrency=1 acceptance/sync-engine.test.js acceptance/sync-scenarios.test.js` |
+| Time for the 200-history convergence test | 6.3 s | measured, one run on Windows 11, Node 26.13.1, other work running on the machine, not the CI runner | same command |
+| Concurrent claim race over HTTP (two offline clients, one slot) | exactly one confirmed, one rejected `capacity_full` | measured, in-process Fastify server | `node --test server/test/app.test.js` |
+| Unit, server and web-logic tests (core, sync, server, seed, web) | 125 of 125 passing | measured | `node --test packages server web` |
+| Mobile companion claim workflow (SQLite replica store via `node:sqlite`, two offline claims, restart, one confirmed, one `capacity_full`) | 1 of 1 passing | measured, no device | `node --test app/test` |
+| Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 161 of 161 passing (0 failures) | measured | `npm test` |
+| Two-phone demo in Chrome, both reconnection orders against the running server | first phone to reconnect confirmed, the other rejected `capacity_full`, in both orders | measured, local Chrome via Playwright | `node scripts/check-demo.cjs` (needs `npm run demo`; set `ROTA_WEB_URL` if Vite uses another port) |
+| Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; dark and light) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
+
+The two browser scripts need Chrome and load Playwright and axe-core from `ROTA_PLAYWRIGHT` and `ROTA_AXE` when those are set; neither is a dependency of this repo.
+
+No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
 
 ## Problem
 
 Part-time staff change their availability every week, claim open shifts and swap shifts from their phones, often with no signal. Ordinary offline sync merges concurrent edits silently, so two people can both "get" the last slot of a shift, or one person can end up on two overlapping shifts, and nobody notices until the shift starts.
 
-## What it does
+## Key Engineering Highlights & Tradeoffs
 
 - **Local-first replicas.** Every action is written to a durable local log first. Non-exclusive edits (create shift, availability, preferences, propose swap) apply on the device at once and merge deterministically with timestamped registers and hybrid logical clocks.
 - **Server-confirmed exclusive actions.** Claim, assign, unassign, cancel, accept, decline and withdraw a swap, and publish stay *pending* on the device until the server's ledger confirms or rejects them, with one of 13 specific reasons (`capacity_full`, `overlap`, `min_rest`, `max_hours`, `swap_closed`, ...).
@@ -24,7 +46,7 @@ Part-time staff change their availability every week, claim open shifts and swap
 |---|---|
 | ![Week grid in light theme at 1440 px](docs/images/schedule-desktop-light.png) | ![Week grid in dark theme at 375 px mobile width with an offline pending staff claim](docs/images/schedule-mobile-dark.png) |
 
-## Architecture
+## System Architecture
 
 ```mermaid
 flowchart LR
@@ -39,6 +61,16 @@ flowchart LR
   Ledger --> Journal[(append-only journal file)]
   Replica --> Core
 ```
+
+| Module | Responsibility |
+|---|---|
+| [packages/core](packages/core) | Pure domain fold, constraint checks and hybrid logical clock |
+| [packages/sync](packages/sync) | Replica log, confirmed/local views and ordered ledger |
+| [server](server) | Fastify transport, authentication and append-only journal |
+| [web](web) | React schedule, conflict demo and Results view |
+| [app](app) | SQLite companion workflow; native screens remain future work |
+
+**Tradeoff:** HLC registers let non-exclusive edits merge deterministically. Exclusive scheduling decisions wait for the single ledger: this sacrifices offline confirmation to prevent double booking. Client ID plus gapless sequence numbers make retries idempotent; the first ledger arrival wins, rather than the fastest device clock.
 
 Dependencies point one way: `web -> sync -> core` and `server -> sync -> core`. `core` has no I/O, clock or randomness; time is injected. Decisions are in `docs/adr/`, the full specification in `docs/spec.md`.
 
@@ -61,16 +93,19 @@ sequenceDiagram
 
 The ledger checks exclusive actions in one total order, so the first claim to arrive takes the slot whatever the device clocks say. Neither phone shows a claim as confirmed until it has the server's verdict.
 
-## Quick start
+## 60-Second Interactive Demo
 
 Requires Node 26 or later.
 
 ```powershell
-npm install
-npm run demo
+npm install; npm run demo
 ```
 
 `npm run demo` starts the API with a seeded cafe week (42 shifts next week, 35 slots pre-assigned, the rest open to claim) and the web app, then opens the browser. Sign in as Maya (manager) or any staff member using the buttons on the login page, or open `#/demo` for the two-phone conflict demo.
+
+Follow this one-minute path: **Schedule** (queue an offline action) | **`#/demo`** (Step through the race, then reverse the reconnect order) | **`#/results`** (inspect the architecture and recorded evidence cards). Results are recorded README evidence, not a live test run.
+
+## Verification & Reproducibility
 
 Run the tests and web build:
 
@@ -79,26 +114,11 @@ npm test
 npm run build
 ```
 
+Repository checks: `bash ./verify --fast`, `python scripts/guard.py docs`, and `python scripts/guard.py hygiene`.
+
 `npm test` runs the unit, server, web-logic, companion and 14 activated engine acceptance tests (plus 21 expected-failure acceptance tests for the unbuilt PostgreSQL store and solver).
 
-## Results
-
-| Result | Value | Label | Produced by |
-|---|---|---|---|
-| Engine acceptance tests passing (200 randomized offline histories converge, no hard-constraint violation, no lost edit, same seed gives same log, 9 scenarios) | 14 of 14 | simulated (seeded histories, in-memory ledger) | `node --test --test-concurrency=1 acceptance/sync-engine.test.js acceptance/sync-scenarios.test.js` |
-| Time for the 200-history convergence test | 6.3 s | measured, one run on Windows 11, Node 26.13.1, other work running on the machine, not the CI runner | same command |
-| Concurrent claim race over HTTP (two offline clients, one slot) | exactly one confirmed, one rejected `capacity_full` | measured, in-process Fastify server | `node --test server/test/app.test.js` |
-| Unit, server and web-logic tests (core, sync, server, seed, web) | 125 of 125 passing | measured | `node --test packages server web` |
-| Mobile companion claim workflow (SQLite replica store via `node:sqlite`, two offline claims, restart, one confirmed, one `capacity_full`) | 1 of 1 passing | measured, no device | `node --test app/test` |
-| Full test command (`npm test`, including 14 activated engine tests and 21 expected-failure Postgres/solver tests) | 161 of 161 passing (0 failures) | measured | `npm test` |
-| Two-phone demo in Chrome, both reconnection orders against the running server | first phone to reconnect confirmed, the other rejected `capacity_full`, in both orders | measured, local Chrome via Playwright | `node scripts/check-demo.cjs` (needs `npm run demo`; set `ROTA_WEB_URL` if Vite uses another port) |
-| Responsive overflow and axe check in Chrome (login, manager and staff schedule, my shifts, swaps, availability, `#/demo`; 1440 px and 375 px; dark and light) | 0 of 28 checks with axe WCAG 2.x A/AA violations or horizontal overflow | measured, local Chrome via Playwright + axe-core against the seeded dev server; axe alone does not establish WCAG conformance | `node scripts/check-a11y.cjs` (set `ROTA_AXE` to an axe-core path if it is not installed) |
-
-The two browser scripts need Chrome and load Playwright and axe-core from `ROTA_PLAYWRIGHT` and `ROTA_AXE` when those are set; neither is a dependency of this repo.
-
-No solver, PostgreSQL or real-device numbers exist yet, so none are reported.
-
-## Limitations
+## Scope & Limitations
 
 - **Schedule generation is not built.** The OR-Tools solver (Milestone 2) and the generate-and-publish flow are specified in `docs/spec.md` but not implemented. The manager assigns and unassigns by hand.
 - **The server is not backed by PostgreSQL yet.** It keeps the ledger in memory and can journal every acknowledged outcome to an append-only file (`DATA_FILE`). The 11 server acceptance tests and 10 solver/publish acceptance tests stay marked as expected failures until PostgreSQL and the solver exist.
