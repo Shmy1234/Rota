@@ -15,8 +15,8 @@ A walkthrough path that shows only working, measured behaviour.
    - First server verdict: the phone that reconnects first is confirmed; the other still says Pending.
    - Reconciled: the second phone gets `capacity_full` and both show the same holder.
 4. **Order matters, clocks do not.** Reset, set "Reconnect first" to Dee, press Play. Dee now wins.
-5. **How it works.** The README sequence diagram under "How a conflict resolves": one ledger, one total order, verdicts only from the server.
-6. **Results.** The README Results table. Say the labels out loud: the 200 histories are simulated (seeded, in-memory ledger); test counts and the browser checks are measured on one Windows machine.
+5. **How it works.** Select Results in the app (`#/results`). Follow the visual summary: pending offline claims, one ledger and one total order, server verdicts, then converged replicas.
+6. **Results (`#/results`).** Stay in the app. Show the evidence cards and say the labels out loud: the 200 histories are simulated (seeded, in-memory ledger); test counts and HTTP race checks are measured. Point out the expected-failure tests and the scope below each result. These are recorded README results, not a live test run.
 
 ## Do not claim
 - No schedule solver, no PostgreSQL store and no native app exist yet. `app/` is a tested claim-workflow core, not an app.

@@ -7,6 +7,7 @@ import { Demo } from "./components/Demo";
 import { Login } from "./components/Login";
 import { Logo } from "./components/Logo";
 import { MyShifts } from "./components/MyShifts";
+import { Results } from "./components/Results";
 import { Schedule } from "./components/Schedule";
 import { Swaps } from "./components/Swaps";
 import { SyncBadge } from "./components/SyncBadge";
@@ -126,7 +127,7 @@ export function App() {
     return org && device && me ? { org, device, me } : undefined;
   }, [org, device, session]);
 
-  if (route === "demo") {
+  if (route === "demo" || route === "results") {
     return (
       <>
         <Header
@@ -135,11 +136,14 @@ export function App() {
           nav={
             <nav className="tabs" aria-label="Primary">
               <a href="#/schedule">App</a>
-              <a href="#/demo" aria-current="page">Two-phone demo</a>
+              <a href="#/demo" aria-current={route === "demo" ? "page" : undefined}>Two-phone demo</a>
+              <a href="#/results" aria-current={route === "results" ? "page" : undefined}>Results</a>
             </nav>
           }
         />
-        <main id="main-content" tabIndex={-1} className="page demo-page"><Demo /></main>
+        <main id="main-content" tabIndex={-1} className={`page ${route === "demo" ? "demo-page" : "results-page"}`}>
+          {route === "demo" ? <Demo /> : <Results />}
+        </main>
       </>
     );
   }
@@ -180,6 +184,7 @@ export function App() {
           <nav className="tabs" aria-label="Sections">
             {routes.map((r) => <a key={r.id} href={`#/${r.id}`} aria-current={r.id === current ? "page" : undefined}>{r.label}</a>)}
             <a href="#/demo">Two-phone demo</a>
+            <a href="#/results">Results</a>
           </nav>
         }
         controls={
