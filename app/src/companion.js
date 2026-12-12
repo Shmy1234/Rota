@@ -82,6 +82,7 @@ export async function openCompanion({ personId, org, store, clock, newClientId, 
   return Object.freeze({
     person,
     read,
+    shifts: () => replica.view().confirmed.shifts,
     claim: (shiftId) =>
       exclusive(async () => {
         if (read().pending.some((item) => item.id === shiftId)) return undefined;

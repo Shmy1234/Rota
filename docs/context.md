@@ -50,4 +50,6 @@ Small businesses and campus organizations need fair schedules despite unreliable
 - Which availability, coverage and fairness constraints define the initial scheduling workflow?
 - Which permitted PostgreSQL and CPU runner route supports the complete release?
 ## Release status (2026-12-12)
-- Ledger transactions are atomic with durable journal replay; offline swap conflicts resolve to one confirmed winner (tested). Next gate: single-write journal commit, then React Native swap screens. Audit: `docs/upstream-audit.md`.
+- Ledger durability: fsynced single-line journal commits with torn-tail recovery, or SQLite store (`DATA_FILE=*.sqlite`). Offline swap conflicts resolve to one confirmed winner (tested in ledger and mobile companion).
+- React Native app (Expo SDK 58) with sign-in, schedule and swap flows bundles for Android and iOS; no native run yet.
+- Next gate: emulator run with offline swap scenario, then PostgreSQL store. Audit: `docs/upstream-audit.md`.

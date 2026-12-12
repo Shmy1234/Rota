@@ -105,6 +105,7 @@ test("offline swap accept and offline manager withdrawal resolve to one winner o
     await cal.sync(directTransport(ledger, "p1"));
     assert.deepEqual(cal.read().confirmed.map(({ id }) => id), ["early"]);
     assert.equal(cal.read().swaps.outgoing[0].state, "accepted");
+    assert.deepEqual(Object.keys(cal.shifts()).sort(), ["early", "last"]);
   } finally {
     sqlite.close();
   }
