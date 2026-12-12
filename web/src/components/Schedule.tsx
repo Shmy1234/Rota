@@ -12,14 +12,14 @@ function firstWeek(shifts: [string, Shift][]): number {
   return mondayOf(Number.isFinite(earliest) ? earliest : Date.now());
 }
 
-export function Schedule() {
+export function Schedule({ available = false }: { available?: boolean }) {
   const { device, org, me } = useApp();
   const snap = useSnapshot(device);
   const state = snap.view.local;
   const entries = useMemo(() => Object.entries(state.shifts), [state.shifts]);
   const [week, setWeek] = useState<number | undefined>(undefined);
   const [roleFilter, setRoleFilter] = useState("all");
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [onlyOpen, setOnlyOpen] = useState(available);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const monday = week ?? firstWeek(entries);
@@ -36,7 +36,7 @@ export function Schedule() {
   const dayColumns = days.map((day) => {
     const key = dateOf(day);
     return inWeek
-      .filter(([id, s]) => dateOf(instantMs(s.start)) === key && matchesShiftFilter(s, holders(state, id).length, roleFilter, onlyOpen))
+      .filter(([id, s]) => dateOf(instantMs(s.start)) === key && matchesShiftFilter(s, holders(state, id).length, roleFilter, onlyOpen) && (!available || me.roles.includes(s.role)))
       .sort((a, b) => a[1].start.localeCompare(b[1].start));
   });
   const counts = dayColumns.map((column) => column.length);
@@ -74,11 +74,11 @@ export function Schedule() {
   };
 
   return (
-    <section aria-labelledby="schedule-title">
+    <section aria-labelledby="schedule-title" className={available ? "available-schedule" : undefined}>
       <div className="toolbar schedule-title">
         <div>
-          <p className="eyebrow">Weekly schedule</p>
-          <h1 id="schedule-title">Week of {dayLabel(monday)}</h1>
+          <p className="eyebrow">{available ? `Week of ${dayLabel(monday)}` : "Weekly schedule"}</p>
+          <h1 id="schedule-title">{available ? "Available shifts" : `Week of ${dayLabel(monday)}`}</h1>
         </div>
         <div className="row" role="group" aria-label="Week navigation">
           <button className="btn small" type="button" onClick={() => setWeek(monday - 7 * DAY_MS)} aria-label="Previous week (shortcut [)">←</button>

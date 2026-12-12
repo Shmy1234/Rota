@@ -4,7 +4,7 @@ import { describeOperation, reasonText } from "../format";
 
 const DEFAULT_REJECTIONS = 5;
 
-export function Activity() {
+export function Activity({ standalone = false }: { standalone?: boolean }) {
   const { device, org } = useApp();
   const snap = useSnapshot(device);
   const [showAll, setShowAll] = useState(false);
@@ -13,9 +13,10 @@ export function Activity() {
   const orderedRejected = [...rejected].reverse();
   const visibleRejected = showAll ? orderedRejected : orderedRejected.slice(0, DEFAULT_REJECTIONS);
 
+  const Container = standalone ? "section" : "aside";
   return (
-    <aside className="activity" aria-labelledby="activity-title">
-      <h2 id="activity-title">Sync activity</h2>
+    <Container className={standalone ? "activity activity-full" : "activity"} aria-labelledby="activity-title">
+      {standalone ? <h1 id="activity-title">Pending actions</h1> : <h2 id="activity-title">Sync activity</h2>}
       {snap.connection === "offline" && (
         <p className="banner" role="status" aria-live="polite">
           Offline mode is active. Edits are saved on this device and queued for sync.
@@ -73,7 +74,7 @@ export function Activity() {
                       {reasonText(item.reason)} <span className="mono">({item.reason})</span>
                     </span>
                     {item.reason === "capacity_full" && item.type === "claim_shift" && (
-                      <a href="#/schedule">Browse other shifts</a>
+                      <a href="#/available">Browse other shifts</a>
                     )}
                   </div>
                 </li>
@@ -92,6 +93,6 @@ export function Activity() {
           </>
         )}
       </section>
-    </aside>
+    </Container>
   );
 }
