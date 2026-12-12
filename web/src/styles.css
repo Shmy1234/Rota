@@ -49,8 +49,7 @@ a { color: var(--brand); text-underline-offset: .18em; }
   color: var(--text-muted);
   font-size: .75rem;
   font-weight: 680;
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  font-family: inherit;
   margin-block-end: 9px;
 }
 .topbar {
@@ -343,7 +342,7 @@ a.btn { text-decoration: none; }
 .agenda-list { border: 0; border-radius: 0; overflow: visible; }
 .agenda-list .row-card { padding: 16px 4px; background: transparent; border-block-end: 1px solid var(--border); }
 .agenda-list .row-card.ghost { padding-inline: 12px; border-inline-start: 3px solid var(--warning); background: var(--warning-surface); }
-.agenda-date { color: var(--text-muted); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.agenda-date { color: var(--text-muted); font-size: .78rem; font-weight: 700; }
 .agenda-time { font: 760 1.25rem/1.2 var(--display); margin-inline-end: 6px; }
 .public-tabs { margin-inline-start: auto; }
 .login-brand { display: flex; align-items: center; gap: 16px; }

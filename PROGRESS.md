@@ -17,3 +17,7 @@ PostgreSQL and SQLite now rotate the SHA-256 digest with one conditional UPDATE.
 - All 17 focused Node tests passed with one worker and no skips (artifacts/session-pass.log). Two independent stores competed for one token. Tests covered reopening, logout, absolute expiry and native renewal with simulated storage.
 - HTTP smoke checks passed through three clean server processes each for SQLite and file journals. Login survived restart, rotation succeeded and both consumed and signed-out tokens were rejected after another restart.
 - This pass reused unchanged web and Expo builds for the local archive. No full suite rerun or device test.
+
+## 2026-12-12 - Targeted design fixes
+
+Compacted the web schedule and combined coverage figures. Claim uses the existing placement rules. Unmarked availability stays advisory with one weekly notice. Refreshed desktop and mobile schedule captures.

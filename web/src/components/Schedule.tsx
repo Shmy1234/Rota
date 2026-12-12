@@ -1,3 +1,4 @@
+import { markedAvailable } from "../claimStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useSnapshot } from "../context";
 import { DAY_MS, dayLabel, dayName, dateOf, holders, mondayOf, instantMs, nameOf } from "../format";
@@ -40,6 +41,11 @@ export function Schedule({ available = false }: { available?: boolean }) {
       .filter(([id, s]) => dateOf(instantMs(s.start)) === key && matchesShiftFilter(s, holders(state, id).length, roleFilter, onlyOpen) && (!available || me.roles.includes(s.role)))
       .sort((a, b) => a[1].start.localeCompare(b[1].start));
   });
+  const unmarked = me.kind === "staff" && dayColumns.some((day) => day.some(([id, shift]) => {
+    const assigned = holders(state, id);
+    return !shift.cancelled && instantMs(shift.start) > Date.now() && me.roles.includes(shift.role)
+      && assigned.length < shift.capacity && !assigned.includes(me.id) && !markedAvailable(state, me, id);
+  }));
   const counts = dayColumns.map((column) => column.length);
   const visibleTotal = counts.reduce((sum, n) => sum + n, 0);
 
@@ -88,14 +94,9 @@ export function Schedule({ available = false }: { available?: boolean }) {
         </div>
       </div>
       <div className="coverage" role="status" aria-label="Coverage summary">
-        <div className="coverage-totals">
-          <div><strong className="mono">{filled}/{slots}</strong><span>slots filled</span></div>
-          <div><strong className="mono">{slots - filled}</strong><span>open</span></div>
-        </div>
+        <p>{filled}/{slots} slots filled, {slots - filled} open</p>
         <div className="coverage-detail">
-          <div className="coverage-track" aria-hidden="true">
-            <span style={{ width: slots ? `${(filled / slots) * 100}%` : "0%" }} />
-          </div>
+          {unmarked && <p id="schedule-availability">You have not marked yourself available for some open shifts.</p>}
           <p className="muted">Filled slots use server-confirmed assignments. Times in {org.timezone}.</p>
           {late.size > 0 && (
             <p className="muted">Late shifts held: {[...late].map(([id, n]) => `${nameOf(org, id)} ${n}`).join(", ")}</p>
