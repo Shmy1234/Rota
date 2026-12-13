@@ -1,0 +1,197 @@
+{
+ "id": "sync-swap-withdraw-first",
+ "kind": "sync",
+ "title": "Swap accepted and withdrawn offline, withdrawal arrives first",
+ "settings": {
+  "scenario": "swap",
+  "phones": 2,
+  "reconnectOrder": [
+   "p03",
+   "p04"
+  ]
+ },
+ "seed": 7,
+ "shiftIds": [
+  "2030-01-23-cover"
+ ],
+ "frames": [
+  {
+   "label": "Everyone synced the published week",
+   "ledgerHead": 164,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": []
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": []
+    }
+   ]
+  },
+  {
+   "label": "Offline: each phone queues its action locally",
+   "ledgerHead": 164,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": false,
+     "ops": [
+      {
+       "label": "Withdraw swap-1",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": false,
+     "ops": [
+      {
+       "label": "Accept swap-1",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Cal reconnects and syncs",
+   "ledgerHead": 165,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Withdraw swap-1",
+       "status": "confirmed",
+       "seq": 165
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": false,
+     "ops": [
+      {
+       "label": "Accept swap-1",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Dee reconnects and syncs",
+   "ledgerHead": 165,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Withdraw swap-1",
+       "status": "confirmed",
+       "seq": 165
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": [
+      {
+       "label": "Accept swap-1",
+       "status": "rejected",
+       "reason": "swap_closed"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Every phone pulls the same ordered log",
+   "ledgerHead": 165,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Withdraw swap-1",
+       "status": "confirmed",
+       "seq": 165
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": [
+      {
+       "label": "Accept swap-1",
+       "status": "rejected",
+       "reason": "swap_closed"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ledger": [
+  {
+   "seq": 162,
+   "actorId": "m01",
+   "type": "create_shift",
+   "payload": {
+    "shiftId": "2030-01-23-cover",
+    "role": "barista",
+    "start": "2030-01-23T19:00:00Z",
+    "end": "2030-01-23T22:00:00Z",
+    "capacity": 1,
+    "undesirable": true
+   }
+  },
+  {
+   "seq": 163,
+   "actorId": "m01",
+   "type": "assign",
+   "payload": {
+    "shiftId": "2030-01-23-cover",
+    "personId": "p03"
+   }
+  },
+  {
+   "seq": 164,
+   "actorId": "p03",
+   "type": "propose_swap",
+   "payload": {
+    "swapId": "swap-1",
+    "shiftId": "2030-01-23-cover",
+    "toPersonId": "p04",
+    "counterShiftId": null
+   }
+  },
+  {
+   "seq": 165,
+   "actorId": "p03",
+   "type": "withdraw_swap",
+   "payload": {
+    "swapId": "swap-1"
+   }
+  }
+ ]
+}

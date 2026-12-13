@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "../theme/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-wait: var(--wait);
+  --color-wait-soft: var(--wait-soft);
+  --font-display: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+.role-barista { --role: var(--role-barista); }
+.role-cashier { --role: var(--role-cashier); }
+.role-opener { --role: var(--role-opener); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity !important;
+  }
+}
+
+.sunrise {
+  position: relative;
+  overflow: hidden;
+}
+
+.sunrise .sky {
+  fill: color-mix(in oklab, var(--sky-day) calc(var(--rise) * 100%), var(--sky-night));
+}
+
+.sunrise .sun-layer {
+  transform: translateY(calc((1 - var(--rise)) * 170px));
+}
+
+.sunrise .hill-far {
+  transform: translateY(calc((1 - var(--rise)) * 18px));
+}
+
+.sunrise .slot {
+  fill: var(--line-strong);
+  opacity: 0.55;
+}
+
+.sunrise .slot-label {
+  fill: var(--text-2);
+  font: 500 20px var(--font-sans);
+}
+
+.sunrise .slot-0 { fill: color-mix(in oklab, var(--accent) calc(min(1, var(--rise) * 7) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-1 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 1, 1) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-2 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 2, 1) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-3 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 3, 1) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-4 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 4, 1) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-5 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 5, 1) * 100%), var(--line-strong)); opacity: 1; }
+.sunrise .slot-6 { fill: color-mix(in oklab, var(--accent) calc(clamp(0, var(--rise) * 7 - 6, 1) * 100%), var(--line-strong)); opacity: 1; }

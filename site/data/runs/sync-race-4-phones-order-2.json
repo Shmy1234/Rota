@@ -1,0 +1,389 @@
+{
+ "id": "sync-race-4-phones-order-2",
+ "kind": "sync",
+ "title": "4 phones race for the last close slot",
+ "settings": {
+  "scenario": "last-slot",
+  "phones": 4,
+  "reconnectOrder": [
+   "p05",
+   "p03",
+   "p04",
+   "p06"
+  ]
+ },
+ "seed": 7,
+ "shiftIds": [
+  "2030-01-23-cover"
+ ],
+ "frames": [
+  {
+   "label": "Everyone synced the published week",
+   "ledgerHead": 162,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": []
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": []
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": []
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": true,
+     "ops": []
+    }
+   ]
+  },
+  {
+   "label": "Offline: each phone queues its action locally",
+   "ledgerHead": 162,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Eli reconnects and syncs",
+   "ledgerHead": 163,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "confirmed",
+       "seq": 163
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Cal reconnects and syncs",
+   "ledgerHead": 163,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "confirmed",
+       "seq": 163
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Dee reconnects and syncs",
+   "ledgerHead": 163,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "confirmed",
+       "seq": 163
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": false,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Fay reconnects and syncs",
+   "ledgerHead": 163,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "confirmed",
+       "seq": 163
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Every phone pulls the same ordered log",
+   "ledgerHead": 163,
+   "phones": [
+    {
+     "personId": "p03",
+     "name": "Cal",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p04",
+     "name": "Dee",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    },
+    {
+     "personId": "p05",
+     "name": "Eli",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "confirmed",
+       "seq": 163
+      }
+     ]
+    },
+    {
+     "personId": "p06",
+     "name": "Fay",
+     "online": true,
+     "ops": [
+      {
+       "label": "Claim 2030-01-23-cover",
+       "status": "rejected",
+       "reason": "capacity_full"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ledger": [
+  {
+   "seq": 162,
+   "actorId": "m01",
+   "type": "create_shift",
+   "payload": {
+    "shiftId": "2030-01-23-cover",
+    "role": "barista",
+    "start": "2030-01-23T19:00:00Z",
+    "end": "2030-01-23T22:00:00Z",
+    "capacity": 1,
+    "undesirable": true
+   }
+  },
+  {
+   "seq": 163,
+   "actorId": "p05",
+   "type": "claim_shift",
+   "payload": {
+    "shiftId": "2030-01-23-cover",
+    "personId": "p05"
+   }
+  }
+ ]
+}
