@@ -28,6 +28,7 @@ export default async function Dashboard() {
           <p className="mt-2 max-w-xl text-ink-2">{all.length} runs in your library. The seeded week has {week.shifts.length} shifts across {week.totals.slots} slots.</p>
         </div>
       </section>
+      <Metrics compact />
       <RecentStrip items={recent.length ? recent : all.slice(0, 6)} title={recent.length ? "Recently opened" : "In your library"} />
       <h2 className="mb-3 text-lg font-semibold">Features</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
