@@ -1,0 +1,2124 @@
+{
+ "id": "schedule-35h-split",
+ "kind": "schedule",
+ "title": "35-hour cap, split crews",
+ "settings": {
+  "weeklyHours": 35,
+  "availability": "split",
+  "availabilityLabel": "Early crew 06:00 to 15:00, late crew 12:00 to 22:00"
+ },
+ "weekStart": "2030-01-07",
+ "seed": 7,
+ "solver": {
+  "status": "infeasible",
+  "metrics": {
+   "avoidTotal": 0,
+   "avoidViolated": 0,
+   "preferSatisfied": 0,
+   "preferTotal": 0,
+   "undesirableCounts": {
+    "m01": 0,
+    "p01": 0,
+    "p02": 0,
+    "p03": 0,
+    "p04": 0,
+    "p05": 0,
+    "p06": 0,
+    "p07": 0,
+    "p08": 0,
+    "p09": 0,
+    "p10": 0,
+    "p11": 0,
+    "p12": 0
+   },
+   "undesirableSpread": 0
+  },
+  "proposed": 0
+ },
+ "publish": {
+  "outcome": "not_submitted"
+ },
+ "people": [
+  {
+   "id": "m01",
+   "name": "Maya",
+   "kind": "manager",
+   "roles": [],
+   "maxWeeklyMinutes": 2400
+  },
+  {
+   "id": "p01",
+   "name": "Alex",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "opener"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p02",
+   "name": "Bea",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "opener"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p03",
+   "name": "Cal",
+   "kind": "staff",
+   "roles": [
+    "barista"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p04",
+   "name": "Dee",
+   "kind": "staff",
+   "roles": [
+    "barista"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p05",
+   "name": "Eli",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p06",
+   "name": "Fay",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p07",
+   "name": "Gus",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p08",
+   "name": "Hana",
+   "kind": "staff",
+   "roles": [
+    "barista",
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p09",
+   "name": "Ivo",
+   "kind": "staff",
+   "roles": [
+    "cashier",
+    "opener"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p10",
+   "name": "Jo",
+   "kind": "staff",
+   "roles": [
+    "cashier",
+    "opener"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p11",
+   "name": "Kit",
+   "kind": "staff",
+   "roles": [
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  },
+  {
+   "id": "p12",
+   "name": "Lou",
+   "kind": "staff",
+   "roles": [
+    "cashier"
+   ],
+   "maxWeeklyMinutes": 2100
+  }
+ ],
+ "before": {
+  "slots": 56,
+  "filled": 35,
+  "open": 21
+ },
+ "totals": {
+  "slots": 56,
+  "filled": 35,
+  "open": 21
+ },
+ "shifts": [
+  {
+   "shiftId": "2030-01-07-open",
+   "role": "opener",
+   "start": "2030-01-07T06:00:00Z",
+   "end": "2030-01-07T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p01"
+   ]
+  },
+  {
+   "shiftId": "2030-01-07-bar-am",
+   "role": "barista",
+   "start": "2030-01-07T07:00:00Z",
+   "end": "2030-01-07T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p02",
+    "p03"
+   ]
+  },
+  {
+   "shiftId": "2030-01-07-cash-am",
+   "role": "cashier",
+   "start": "2030-01-07T08:00:00Z",
+   "end": "2030-01-07T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p05"
+   ]
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "role": "barista",
+   "start": "2030-01-07T13:00:00Z",
+   "end": "2030-01-07T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-07-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-07T14:00:00Z",
+   "end": "2030-01-07T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p06"
+   ]
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "role": "barista",
+   "start": "2030-01-07T19:00:00Z",
+   "end": "2030-01-07T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-08-open",
+   "role": "opener",
+   "start": "2030-01-08T06:00:00Z",
+   "end": "2030-01-08T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p09"
+   ]
+  },
+  {
+   "shiftId": "2030-01-08-bar-am",
+   "role": "barista",
+   "start": "2030-01-08T07:00:00Z",
+   "end": "2030-01-08T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p04",
+    "p07"
+   ]
+  },
+  {
+   "shiftId": "2030-01-08-cash-am",
+   "role": "cashier",
+   "start": "2030-01-08T08:00:00Z",
+   "end": "2030-01-08T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p08"
+   ]
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "role": "barista",
+   "start": "2030-01-08T13:00:00Z",
+   "end": "2030-01-08T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-08-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-08T14:00:00Z",
+   "end": "2030-01-08T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p10"
+   ]
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "role": "barista",
+   "start": "2030-01-08T19:00:00Z",
+   "end": "2030-01-08T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-09-open",
+   "role": "opener",
+   "start": "2030-01-09T06:00:00Z",
+   "end": "2030-01-09T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p01"
+   ]
+  },
+  {
+   "shiftId": "2030-01-09-bar-am",
+   "role": "barista",
+   "start": "2030-01-09T07:00:00Z",
+   "end": "2030-01-09T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p02",
+    "p03"
+   ]
+  },
+  {
+   "shiftId": "2030-01-09-cash-am",
+   "role": "cashier",
+   "start": "2030-01-09T08:00:00Z",
+   "end": "2030-01-09T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p11"
+   ]
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "role": "barista",
+   "start": "2030-01-09T13:00:00Z",
+   "end": "2030-01-09T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-09-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-09T14:00:00Z",
+   "end": "2030-01-09T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p12"
+   ]
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "role": "barista",
+   "start": "2030-01-09T19:00:00Z",
+   "end": "2030-01-09T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-10-open",
+   "role": "opener",
+   "start": "2030-01-10T06:00:00Z",
+   "end": "2030-01-10T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p09"
+   ]
+  },
+  {
+   "shiftId": "2030-01-10-bar-am",
+   "role": "barista",
+   "start": "2030-01-10T07:00:00Z",
+   "end": "2030-01-10T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p04",
+    "p05"
+   ]
+  },
+  {
+   "shiftId": "2030-01-10-cash-am",
+   "role": "cashier",
+   "start": "2030-01-10T08:00:00Z",
+   "end": "2030-01-10T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p06"
+   ]
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "role": "barista",
+   "start": "2030-01-10T13:00:00Z",
+   "end": "2030-01-10T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-10-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-10T14:00:00Z",
+   "end": "2030-01-10T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p07"
+   ]
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "role": "barista",
+   "start": "2030-01-10T19:00:00Z",
+   "end": "2030-01-10T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-11-open",
+   "role": "opener",
+   "start": "2030-01-11T06:00:00Z",
+   "end": "2030-01-11T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p10"
+   ]
+  },
+  {
+   "shiftId": "2030-01-11-bar-am",
+   "role": "barista",
+   "start": "2030-01-11T07:00:00Z",
+   "end": "2030-01-11T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p01",
+    "p08"
+   ]
+  },
+  {
+   "shiftId": "2030-01-11-cash-am",
+   "role": "cashier",
+   "start": "2030-01-11T08:00:00Z",
+   "end": "2030-01-11T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p11"
+   ]
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "role": "barista",
+   "start": "2030-01-11T13:00:00Z",
+   "end": "2030-01-11T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-11-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-11T14:00:00Z",
+   "end": "2030-01-11T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p12"
+   ]
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "role": "barista",
+   "start": "2030-01-11T19:00:00Z",
+   "end": "2030-01-11T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-12-open",
+   "role": "opener",
+   "start": "2030-01-12T06:00:00Z",
+   "end": "2030-01-12T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p02"
+   ]
+  },
+  {
+   "shiftId": "2030-01-12-bar-am",
+   "role": "barista",
+   "start": "2030-01-12T07:00:00Z",
+   "end": "2030-01-12T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "shiftId": "2030-01-12-cash-am",
+   "role": "cashier",
+   "start": "2030-01-12T08:00:00Z",
+   "end": "2030-01-12T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p05"
+   ]
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "role": "barista",
+   "start": "2030-01-12T13:00:00Z",
+   "end": "2030-01-12T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-12-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-12T14:00:00Z",
+   "end": "2030-01-12T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p06"
+   ]
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "role": "barista",
+   "start": "2030-01-12T19:00:00Z",
+   "end": "2030-01-12T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-13-open",
+   "role": "opener",
+   "start": "2030-01-13T06:00:00Z",
+   "end": "2030-01-13T10:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p09"
+   ]
+  },
+  {
+   "shiftId": "2030-01-13-bar-am",
+   "role": "barista",
+   "start": "2030-01-13T07:00:00Z",
+   "end": "2030-01-13T13:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": [
+    "p07",
+    "p08"
+   ]
+  },
+  {
+   "shiftId": "2030-01-13-cash-am",
+   "role": "cashier",
+   "start": "2030-01-13T08:00:00Z",
+   "end": "2030-01-13T14:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p10"
+   ]
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "role": "barista",
+   "start": "2030-01-13T13:00:00Z",
+   "end": "2030-01-13T19:00:00Z",
+   "capacity": 2,
+   "undesirable": false,
+   "assigned": []
+  },
+  {
+   "shiftId": "2030-01-13-cash-pm",
+   "role": "cashier",
+   "start": "2030-01-13T14:00:00Z",
+   "end": "2030-01-13T20:00:00Z",
+   "capacity": 1,
+   "undesirable": false,
+   "assigned": [
+    "p11"
+   ]
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "role": "barista",
+   "start": "2030-01-13T19:00:00Z",
+   "end": "2030-01-13T22:00:00Z",
+   "capacity": 1,
+   "undesirable": true,
+   "assigned": []
+  }
+ ],
+ "hours": {
+  "m01": 0,
+  "p01": 840,
+  "p02": 960,
+  "p03": 1080,
+  "p04": 1080,
+  "p05": 1080,
+  "p06": 1080,
+  "p07": 1080,
+  "p08": 1080,
+  "p09": 720,
+  "p10": 960,
+  "p11": 1080,
+  "p12": 720
+ },
+ "availability": {
+  "p01": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p02": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  },
+  "p03": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p04": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  },
+  "p05": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p06": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  },
+  "p07": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p08": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  },
+  "p09": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p10": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  },
+  "p11": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T06:00:00Z",
+     "end": "2030-01-07T15:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T06:00:00Z",
+     "end": "2030-01-08T15:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T06:00:00Z",
+     "end": "2030-01-09T15:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T06:00:00Z",
+     "end": "2030-01-10T15:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T06:00:00Z",
+     "end": "2030-01-11T15:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T06:00:00Z",
+     "end": "2030-01-12T15:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T06:00:00Z",
+     "end": "2030-01-13T15:00:00Z"
+    }
+   ]
+  },
+  "p12": {
+   "2030-01-07": [
+    {
+     "start": "2030-01-07T12:00:00Z",
+     "end": "2030-01-07T22:00:00Z"
+    }
+   ],
+   "2030-01-08": [
+    {
+     "start": "2030-01-08T12:00:00Z",
+     "end": "2030-01-08T22:00:00Z"
+    }
+   ],
+   "2030-01-09": [
+    {
+     "start": "2030-01-09T12:00:00Z",
+     "end": "2030-01-09T22:00:00Z"
+    }
+   ],
+   "2030-01-10": [
+    {
+     "start": "2030-01-10T12:00:00Z",
+     "end": "2030-01-10T22:00:00Z"
+    }
+   ],
+   "2030-01-11": [
+    {
+     "start": "2030-01-11T12:00:00Z",
+     "end": "2030-01-11T22:00:00Z"
+    }
+   ],
+   "2030-01-12": [
+    {
+     "start": "2030-01-12T12:00:00Z",
+     "end": "2030-01-12T22:00:00Z"
+    }
+   ],
+   "2030-01-13": [
+    {
+     "start": "2030-01-13T12:00:00Z",
+     "end": "2030-01-13T22:00:00Z"
+    }
+   ]
+  }
+ },
+ "claims": [
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p04",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-07-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-08-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p04",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-09-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-10-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p04",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p01",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-11-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p07",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p08",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p02",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p03",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p04",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p05",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p06",
+   "outcome": "rejected",
+   "reason": "overlap"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-12-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p04",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-bar-pm",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p01",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p02",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p03",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p04",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p05",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p06",
+   "outcome": "confirmed"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p07",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p08",
+   "outcome": "rejected",
+   "reason": "min_rest"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p09",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p10",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p11",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  },
+  {
+   "shiftId": "2030-01-13-close",
+   "personId": "p12",
+   "outcome": "rejected",
+   "reason": "not_qualified"
+  }
+ ]
+}

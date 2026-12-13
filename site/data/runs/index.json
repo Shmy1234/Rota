@@ -1,0 +1,188 @@
+{
+ "generatedFrom": "server/src/seed.js, rota_solver.py, @rota/sync",
+ "clock": "2030-01-02T09:00:00.000Z",
+ "runs": [
+  {
+   "id": "schedule-30h-daily",
+   "kind": "schedule",
+   "title": "30-hour cap, open availability",
+   "settings": {
+    "weeklyHours": 30,
+    "availability": "daily",
+    "availabilityLabel": "Everyone 06:00 to 22:00, every day"
+   }
+  },
+  {
+   "id": "schedule-30h-split",
+   "kind": "schedule",
+   "title": "30-hour cap, split crews",
+   "settings": {
+    "weeklyHours": 30,
+    "availability": "split",
+    "availabilityLabel": "Early crew 06:00 to 15:00, late crew 12:00 to 22:00"
+   }
+  },
+  {
+   "id": "schedule-35h-daily",
+   "kind": "schedule",
+   "title": "35-hour cap, open availability",
+   "settings": {
+    "weeklyHours": 35,
+    "availability": "daily",
+    "availabilityLabel": "Everyone 06:00 to 22:00, every day"
+   }
+  },
+  {
+   "id": "schedule-35h-split",
+   "kind": "schedule",
+   "title": "35-hour cap, split crews",
+   "settings": {
+    "weeklyHours": 35,
+    "availability": "split",
+    "availabilityLabel": "Early crew 06:00 to 15:00, late crew 12:00 to 22:00"
+   }
+  },
+  {
+   "id": "schedule-40h-daily",
+   "kind": "schedule",
+   "title": "40-hour cap, open availability",
+   "settings": {
+    "weeklyHours": 40,
+    "availability": "daily",
+    "availabilityLabel": "Everyone 06:00 to 22:00, every day"
+   }
+  },
+  {
+   "id": "schedule-40h-split",
+   "kind": "schedule",
+   "title": "40-hour cap, split crews",
+   "settings": {
+    "weeklyHours": 40,
+    "availability": "split",
+    "availabilityLabel": "Early crew 06:00 to 15:00, late crew 12:00 to 22:00"
+   }
+  },
+  {
+   "id": "sync-race-2-phones-order-1",
+   "kind": "sync",
+   "title": "2 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 2,
+    "reconnectOrder": [
+     "p04",
+     "p03"
+    ]
+   }
+  },
+  {
+   "id": "sync-race-2-phones-order-2",
+   "kind": "sync",
+   "title": "2 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 2,
+    "reconnectOrder": [
+     "p03",
+     "p04"
+    ]
+   }
+  },
+  {
+   "id": "sync-race-3-phones-order-1",
+   "kind": "sync",
+   "title": "3 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 3,
+    "reconnectOrder": [
+     "p04",
+     "p05",
+     "p03"
+    ]
+   }
+  },
+  {
+   "id": "sync-race-3-phones-order-2",
+   "kind": "sync",
+   "title": "3 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 3,
+    "reconnectOrder": [
+     "p05",
+     "p03",
+     "p04"
+    ]
+   }
+  },
+  {
+   "id": "sync-race-4-phones-order-1",
+   "kind": "sync",
+   "title": "4 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 4,
+    "reconnectOrder": [
+     "p06",
+     "p03",
+     "p04",
+     "p05"
+    ]
+   }
+  },
+  {
+   "id": "sync-race-4-phones-order-2",
+   "kind": "sync",
+   "title": "4 phones race for the last close slot",
+   "settings": {
+    "scenario": "last-slot",
+    "phones": 4,
+    "reconnectOrder": [
+     "p05",
+     "p03",
+     "p04",
+     "p06"
+    ]
+   }
+  },
+  {
+   "id": "sync-swap-accept-first",
+   "kind": "sync",
+   "title": "Swap accepted and withdrawn offline, accept arrives first",
+   "settings": {
+    "scenario": "swap",
+    "phones": 2,
+    "reconnectOrder": [
+     "p04",
+     "p03"
+    ]
+   }
+  },
+  {
+   "id": "sync-swap-withdraw-first",
+   "kind": "sync",
+   "title": "Swap accepted and withdrawn offline, withdrawal arrives first",
+   "settings": {
+    "scenario": "swap",
+    "phones": 2,
+    "reconnectOrder": [
+     "p03",
+     "p04"
+    ]
+   }
+  },
+  {
+   "id": "sync-back-to-back",
+   "kind": "sync",
+   "title": "One phone claims two shifts on the same day while offline",
+   "settings": {
+    "scenario": "rest-rule",
+    "phones": 1,
+    "reconnectOrder": [
+     "p03"
+    ]
+   }
+  }
+ ]
+}

@@ -3,14 +3,14 @@ import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import { openDatabaseAsync } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SafeAreaView, Text } from "react-native";
+import { SafeAreaView, Text, useColorScheme } from "react-native";
 import { openCompanion } from "./companion.js";
 import { replicaStore } from "./replicaStore.js";
 import { Schedule } from "./Schedule.js";
-import { isExpired, renew, loadSession, saveSession, signIn } from "./session.js";
+import { isExpired, renew, loadSession, saveSession, signIn, signInWithSite } from "./session.js";
 import { SignIn } from "./SignIn.js";
 import { syncNow } from "./syncNow.js";
-import { styles } from "./ui.js";
+import { styles, usePalette } from "./ui.js";
 
 const clock = { now: () => Date.now() };
 const randomId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -23,6 +23,8 @@ async function openFor(database, session) {
 }
 
 export default function App() {
+  const palette = usePalette();
+  const scheme = useColorScheme();
   const [database, setDatabase] = useState(null);
   const [session, setSession] = useState(undefined);
   const [companion, setCompanion] = useState(null);
@@ -70,7 +72,9 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const fresh = await signIn({ ...form, fetch });
+      const fresh = form.username.includes("@")
+        ? await signInWithSite({ baseUrl: form.baseUrl, email: form.username, password: form.password, fetch })
+        : await signIn({ ...form, fetch });
       if (session && fresh.personId !== session.personId) throw new Error("other_person");
       await saveSession(database, SecureStore, fresh);
       setSession(fresh);
@@ -86,9 +90,9 @@ export default function App() {
 
   const signInForm = <SignIn onSubmit={submit} error={error} busy={busy || !database} baseUrl={session?.baseUrl} />;
   return (
-    <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
-      {session === undefined ? <Text style={styles.status}>Loading</Text> : null}
+    <SafeAreaView style={[styles.screen, { backgroundColor: palette.paper }]}>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      {session === undefined ? <Text style={[styles.status, { color: palette.ink }]}>Loading</Text> : null}
       {session === null ? signInForm : null}
       {session && needsSignIn ? signInForm : null}
       {session && companion && view ? (

@@ -10,6 +10,28 @@ async function call(fetch, url, init) {
   return body;
 }
 
+export async function signInWithSite({ baseUrl, email, password, fetch }) {
+  const url = (path) => new URL(path, baseUrl).toString();
+  const body = await call(fetch, url("/api/auth/sign-in/email"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const token = body.token ?? body.session?.token;
+  const run = await call(fetch, url("/api/runs/schedule-35h-daily"), {
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  const staff = run.people?.find((p) => p.kind === "staff") ?? run.people?.[0];
+  const expiresAt = body.session?.expiresAt ?? new Date(Date.now() + 7 * 86_400_000).toISOString();
+  return {
+    baseUrl,
+    token,
+    personId: staff?.id ?? body.user?.id ?? "p01",
+    expiresAt,
+    org: { name: "Rota", people: run.people ?? [], shifts: run.shifts ?? [] },
+  };
+}
+
 export async function signIn({ baseUrl, username, password, fetch }) {
   const url = (path) => new URL(path, baseUrl).toString();
   const login = await call(fetch, url("/v1/auth/login"), {
