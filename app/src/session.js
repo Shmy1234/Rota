@@ -10,6 +10,16 @@ async function call(fetch, url, init) {
   return body;
 }
 
+export async function signInWithSite({ baseUrl, email, password, fetch }) {
+  const url = new URL("/api/auth/sign-in/email", baseUrl).toString();
+  const body = await call(fetch, url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return { baseUrl, token: body.token, user: body.user };
+}
+
 export async function signIn({ baseUrl, username, password, fetch }) {
   const url = (path) => new URL(path, baseUrl).toString();
   const login = await call(fetch, url("/v1/auth/login"), {
