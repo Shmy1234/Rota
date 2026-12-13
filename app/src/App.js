@@ -7,7 +7,7 @@ import { SafeAreaView, Text, useColorScheme } from "react-native";
 import { openCompanion } from "./companion.js";
 import { replicaStore } from "./replicaStore.js";
 import { Schedule } from "./Schedule.js";
-import { isExpired, renew, loadSession, saveSession, signIn } from "./session.js";
+import { isExpired, renew, loadSession, saveSession, signIn, signInWithSite } from "./session.js";
 import { SignIn } from "./SignIn.js";
 import { syncNow } from "./syncNow.js";
 import { styles, usePalette } from "./ui.js";
@@ -72,7 +72,9 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const fresh = await signIn({ ...form, fetch });
+      const fresh = form.username.includes("@")
+        ? await signInWithSite({ baseUrl: form.baseUrl, email: form.username, password: form.password, fetch })
+        : await signIn({ ...form, fetch });
       if (session && fresh.personId !== session.personId) throw new Error("other_person");
       await saveSession(database, SecureStore, fresh);
       setSession(fresh);

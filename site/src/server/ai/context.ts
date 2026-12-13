@@ -3,14 +3,21 @@ import { claimsFor, conflictsIn, countBy, hoursText, minutesOf, openShifts, reas
 
 export function fairSuggestion(run: ScheduleRun, limit = 8) {
   const hours = new Map(Object.entries(run.hours));
+  const draftShifts = run.shifts.map((s) => ({ ...s, assigned: [...s.assigned] }));
   const picks: { shiftId: string; personId: string; name: string; minutes: number }[] = [];
   for (const shift of openShifts(run).slice(0, limit)) {
+    const idx = draftShifts.findIndex((s) => s.shiftId === shift.shiftId);
+    if (idx < 0) continue;
     const candidates = run.claims.filter((c) => c.shiftId === shift.shiftId && c.outcome === "confirmed")
       .map((c) => run.people.find((p) => p.id === c.personId)!)
       .filter((p) => (hours.get(p.id) ?? 0) + minutesOf(shift) <= p.maxWeeklyMinutes)
       .sort((a, b) => (hours.get(a.id) ?? 0) - (hours.get(b.id) ?? 0) || a.id.localeCompare(b.id));
-    const chosen = candidates[0];
+    const chosen = candidates.find((p) => {
+      const nextShifts = draftShifts.map((s, i) => (i === idx ? { ...s, assigned: [...s.assigned, p.id] } : s));
+      return conflictsIn({ ...run, shifts: nextShifts }).length === 0;
+    });
     if (!chosen) continue;
+    draftShifts[idx] = { ...draftShifts[idx], assigned: [...draftShifts[idx].assigned, chosen.id] };
     hours.set(chosen.id, (hours.get(chosen.id) ?? 0) + minutesOf(shift));
     picks.push({ shiftId: shift.shiftId, personId: chosen.id, name: chosen.name, minutes: hours.get(chosen.id)! });
   }

@@ -30,8 +30,9 @@ export function useLibrary(folders: LibraryFolder[], items: LibraryItem[], curre
   };
   const hide = (ids: string[]) => setHidden((h) => new Set([...h, ...ids]));
   const unhide = (ids: string[]) => setHidden((h) => new Set([...h].filter((id) => !ids.includes(id))));
+  const clearHidden = () => setHidden(new Set());
   const patch = (id: string, value: Partial<LibraryItem & LibraryFolder>) => setPatches((p) => ({ ...p, [id]: { ...p[id], ...value } }));
-  return { entries, toast, setToast, run, hide, unhide, patch, router };
+  return { entries, toast, setToast, run, hide, unhide, clearHidden, patch, router };
 }
 
 export function useLibraryActions(lib: ReturnType<typeof useLibrary>, current: string | null) {

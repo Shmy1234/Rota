@@ -23,7 +23,6 @@ export function Library({ folders, items, current, crumbs, readOnly }: Props) {
   const actions = useLibraryActions(lib, current);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [renaming, setRenaming] = useState<string | null>(null);
-  const ids = lib.entries.map(entryId);
   const select = (id: string, additive: boolean) => setSelected((s) => {
     if (!additive) return new Set([id]);
     const next = new Set(s);
@@ -55,7 +54,7 @@ export function Library({ folders, items, current, crumbs, readOnly }: Props) {
         </ul>
       )}
       <p className="mt-3 text-xs text-ink-2">Arrows move, Space selects, Enter opens{readOnly ? "" : ", F2 renames, S stars, Delete removes, drag onto a folder or breadcrumb to move"}.</p>
-      <Toast toast={lib.toast} onClose={() => lib.setToast(null)} onUndone={() => { lib.unhide([...ids, ...selected]); lib.router.refresh(); }} />
+      <Toast toast={lib.toast} onClose={() => lib.setToast(null)} onUndone={() => { lib.clearHidden(); lib.router.refresh(); }} />
     </>
   );
 }
