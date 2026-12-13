@@ -12,6 +12,9 @@
     "web"
   ],
   "scripts": {
+    "format:check": "node scripts/check-node.js format",
+    "lint": "node scripts/check-node.js lint",
+    "typecheck": "npm run typecheck --workspace @rota/web",
     "test": "node scripts/integration.js && npm --prefix app run test:screens -- --runInBand",
     "serve": "node server/src/main.js",
     "web": "npm run dev --workspace @rota/web",
