@@ -2,7 +2,7 @@ const METRICS = [
   { value: "200", label: "randomized offline histories converge with no lost edit" },
   { value: "14 / 14", label: "engine acceptance tests passing" },
   { value: "125 / 125", label: "unit, server and web tests passing" },
-  { value: "0 / 28", label: "browser checks with axe violations or overflow" },
+  { value: "0 / 28", label: "axe or overflow failures in the original web client, 28 checks" },
 ];
 
 export function Metrics({ compact = false }: { compact?: boolean }) {
@@ -16,7 +16,7 @@ export function Metrics({ compact = false }: { compact?: boolean }) {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-ink-2">Measured locally with seeded simulated histories; see the README for commands.</p>
+      <p className="mt-3 text-xs text-ink-2">Measured locally. The convergence and acceptance results use seeded simulated histories; see the README for commands.</p>
     </section>
   );
 }
