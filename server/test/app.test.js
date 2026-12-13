@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Writable } from "node:stream";
 import { test } from "node:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,12 +21,12 @@ const SHIFT = { shiftId: "s1", role: "barista", start: "2030-01-08T19:00:00Z",
 async function start(options = {}) {
   const world = { nowMs: NOW };
   const clock = { now: () => world.nowMs };
-  const config = readConfig({ TOKEN_SECRET: SECRET, LOG_LEVEL: "silent" });
+  const config = readConfig({ TOKEN_SECRET: SECRET, LOG_LEVEL: options.logLevel ?? "silent" });
   const org = { ...fixture.org, people: fixture.people };
   const store = options.journal ? memoryLedgerStore(options.journal) : memoryLedgerStore();
   const ledger = createLedger({ org, store, clock });
   const auth = await createAuth({ people: fixture.people, secret: SECRET, clock, throttle: createLoginThrottle(clock) });
-  const app = buildApp({ config, org, ledger, auth });
+  const app = buildApp({ config, org, ledger, auth, loggerStream: options.loggerStream });
   const request = async (url, { token, body, method } = {}) => {
     const headers = token ? { authorization: `Bearer ${token}` } : {};
     return app.inject({ url, method: method ?? (body ? "POST" : "GET"), headers, payload: body });
@@ -224,4 +225,48 @@ test("refresh rotates once, survives access expiry and respects logout and absol
   env.world.nowMs = Date.parse(last.refreshExpiresAt);
   assert.equal((await refresh(last.refreshToken)).statusCode, 401);
   await env.app.close();
+});
+
+test("captured auth and request logs omit passwords, hashes, tokens and the token secret", async () => {
+  const chunks = [];
+  const loggerStream = new Writable({
+    write(chunk, _encoding, callback) {
+      chunks.push(chunk.toString("utf8"));
+      callback();
+    },
+  });
+  const env = await start({ logLevel: "info", loggerStream });
+  const ok = await env.login("cal", "demo-cal-2030");
+  await env.request("/v1/auth/login", { body: { username: "cal", password: "wrong-password-secret-42" } });
+  await env.request("/v1/auth/login", { body: { username: "ghost", password: "unknown-password-secret-99" } });
+  await env.request("/v1/state", { token: ok.token });
+  await env.request("/v1/state", { token: `${ok.token}x` });
+  const refreshed = (await env.request("/v1/auth/refresh", { body: { refreshToken: ok.refreshToken } })).json();
+  await env.request("/v1/auth/logout", { body: { refreshToken: refreshed.refreshToken } });
+  for (let i = 0; i < 10; i += 1) {
+    await env.request("/v1/auth/login", { body: { username: "dee", password: "bad-throttle-password-77" } });
+  }
+  await env.request("/v1/auth/login", { body: { username: "dee", password: "demo-dee-2030" } });
+  await env.app.close();
+
+  const captured = chunks.join("");
+  const lines = captured.trim().split(/\r?\n/).filter(Boolean);
+  assert.ok(lines.length > 0);
+  for (const line of lines) JSON.parse(line);
+  const forbidden = [
+    SECRET,
+    "demo-cal-2030",
+    "demo-dee-2030",
+    "wrong-password-secret-42",
+    "unknown-password-secret-99",
+    "bad-throttle-password-77",
+    ok.token,
+    ok.refreshToken,
+    refreshed.token,
+    refreshed.refreshToken,
+    "$argon2",
+  ];
+  for (const secret of forbidden) {
+    assert.ok(!captured.includes(secret), `captured logs must not contain ${secret.slice(0, 12)}`);
+  }
 });
