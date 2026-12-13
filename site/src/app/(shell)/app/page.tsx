@@ -1,3 +1,4 @@
+import { Metrics } from "@/components/home/Metrics";
 import Link from "next/link";
 import { Icon } from "@/components/shell/Icon";
 import { NAV } from "@/components/shell/nav";

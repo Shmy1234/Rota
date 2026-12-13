@@ -1,3 +1,4 @@
+import { Metrics } from "@/components/home/Metrics";
 import { DemoButton } from "@/components/home/DemoButton";
 import { UseCases } from "@/components/home/UseCases";
 import { Sunrise } from "@/components/scenery/Sunrise";
@@ -21,6 +22,7 @@ export default function Home() {
           <div className="mt-8"><DemoButton /></div>
         </div>
       </section>
+      <Metrics />
       <UseCases cases={useCases()} />
     </>
   );
