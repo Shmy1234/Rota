@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import pg from "pg";
 import { createLedger, DeviceBoundError, IdempotencyMismatchError, SequenceGapError } from "@rota/sync";
+import { runLedgerStoreContract } from "../../../packages/sync/test/ledgerStoreContract.js";
+import { listMigrations } from "../src/migrations.js";
 import { postgresLedgerStore } from "../src/postgresLedgerStore.js";
 import { startCluster } from "./cluster.js";
 
@@ -103,3 +106,54 @@ test("offline accept and withdrawal keep one verdict after reconnect and restart
   assert.equal(state.swaps.w1.status, "accepted");
   assert.deepEqual(state.assignments, [{ shiftId: "s1", personId: "p2" }]);
 });
+
+test("versioned migrations apply once in order and remain idempotent across restarts", { skip: skip() }, async () => {
+  const url = await freshDatabase();
+  await open(url);
+  await open(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const applied = await client.query("SELECT version FROM schema_migrations ORDER BY version");
+    assert.deepEqual(applied.rows.map((row) => row.version), listMigrations());
+    assert.ok(applied.rows.length >= 2);
+  } finally {
+    await client.end();
+  }
+});
+
+test("assignment exclusion constraint rejects overlapping intervals directly in PostgreSQL", { skip: skip() }, async () => {
+  const url = await freshDatabase();
+  await open(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(
+      "INSERT INTO rota_assignments (shift_id, person_id, starts_at, ends_at) VALUES ($1, $2, $3, $4)",
+      ["s1", "p1", "2030-01-08T07:00:00Z", "2030-01-08T13:00:00Z"],
+    );
+    await assert.rejects(
+      client.query(
+        "INSERT INTO rota_assignments (shift_id, person_id, starts_at, ends_at) VALUES ($1, $2, $3, $4)",
+        ["s2", "p1", "2030-01-08T12:00:00Z", "2030-01-08T16:00:00Z"],
+      ),
+      (error) => error.code === "23P01",
+    );
+    await client.query(
+      "INSERT INTO rota_assignments (shift_id, person_id, starts_at, ends_at) VALUES ($1, $2, $3, $4)",
+      ["s3", "p1", "2030-01-08T13:00:00Z", "2030-01-08T17:00:00Z"],
+    );
+    await client.query(
+      "INSERT INTO rota_assignments (shift_id, person_id, starts_at, ends_at) VALUES ($1, $2, $3, $4)",
+      ["s2", "p2", "2030-01-08T12:00:00Z", "2030-01-08T16:00:00Z"],
+    );
+  } finally {
+    await client.end();
+  }
+});
+
+runLedgerStoreContract("postgresLedgerStore", async () => {
+  const store = await postgresLedgerStore({ connectionString: await freshDatabase() });
+  opened.push(store);
+  return { store };
+}, { skip: skip() });
