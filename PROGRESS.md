@@ -21,3 +21,15 @@ PostgreSQL and SQLite now rotate the SHA-256 digest with one conditional UPDATE.
 ## 2026-12-12 - Targeted design fixes
 
 Compacted the web schedule and combined coverage figures. Claim uses the existing placement rules. Unmarked availability stays advisory with one weekly notice. Refreshed desktop and mobile schedule captures.
+
+## 2026-12-13 - Milestone 1 gap closure
+
+Closed milestone gaps on branch `fix/milestone-gaps`:
+- #9: Added reusable ledger-store contract suite (`packages/sync/test/ledgerStoreContract.js`) run against `memoryLedgerStore`.
+- #14: Added forward-only versioned SQL migrations (`server/postgres/migrations/001_initial_ledger.sql`, `002_assignment_overlap_exclusion.sql`), `btree_gist` overlap exclusion constraint on `rota_assignments`, migration runner, and shared contract + exclusion tests in `server/postgres/test/postgresLedgerStore.test.js`.
+- #10: Added 500-entry push batch / pull page boundary tests and rejected optimistic non-exclusive edit test in `packages/sync/test/replica.test.js`.
+- #12: Added root `format:check`, `lint` (`node --check` via `scripts/check-node.js`), and `typecheck` (`@rota/web` `tsc --noEmit`) scripts without adding new dependencies.
+- #13: Added startup diagnostic secrecy, SIGTERM exit, and process log secrecy tests in `server/test/process.test.js`.
+- #15: Added captured-log secrecy assertions for auth and requests in `server/test/app.test.js`.
+- #5 left open for owner decision: `docs/spec.md` (FR-5 and Interfaces) defines 12 operation types (4 non-exclusive, 8 exclusive), not 13.
+- Verified with `./verify --fast` (docs, hygiene, node-format, node-lint, node-types, node-tests: 210 Node + 5 Jest Expo = 215 passed, 0 skipped) and `scripts/guard.py` (`diff`, `commits`).

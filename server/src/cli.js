@@ -14,7 +14,7 @@ const pg = createRequire(new URL("../postgres/package.json", import.meta.url))("
 const client = new pg.Client({ connectionString: DATABASE_URL });
 await client.connect();
 try {
-  await client.query("TRUNCATE rota_clients, rota_log, rota_outcomes");
+  await client.query("TRUNCATE rota_clients, rota_log, rota_outcomes, rota_assignments, rota_swaps, rota_shifts");
 } finally {
   await client.end();
 }

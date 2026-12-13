@@ -150,3 +150,71 @@ test("httpTransport normalizes trailing slash and handles non-JSON error respons
   await assert.rejects(transport.pull(5, 100), { name: "HttpError", status: 502, code: undefined });
   assert.deepEqual(urls, [[["http:", "", "rota.test"].join("/"), "v1", "ops?after=5&limit=100"].join("/")]);
 });
+
+test("sync pushes in 500-operation batches and pulls in 500-entry pages", async () => {
+  const ledger = createLedger({ org: ORG, store: memoryLedgerStore(), clock });
+  const manager = await replicaFor("m1", ORG);
+  for (let i = 1; i <= 505; i += 1) {
+    await manager.submit({ type: "create_shift", payload: { ...SHIFT, shiftId: `s${i}` } });
+  }
+  const inner = directTransport(ledger, "m1");
+  const pushSizes = [];
+  const pullPages = [];
+  const spy = {
+    push: (clientId, ops) => {
+      pushSizes.push(ops.length);
+      return inner.push(clientId, ops);
+    },
+    pull: async (afterSeq, limit) => {
+      const page = await inner.pull(afterSeq, limit);
+      pullPages.push({ afterSeq, limit, count: page.entries.length });
+      return page;
+    },
+  };
+  assert.deepEqual(await manager.sync(spy), { pushed: 505, pulled: 505 });
+  assert.deepEqual(pushSizes, [500, 5]);
+  assert.deepEqual(pullPages, [
+    { afterSeq: 0, limit: 500, count: 500 },
+    { afterSeq: 500, limit: 500, count: 5 },
+  ]);
+  assert.equal(manager.cursor(), 505);
+
+  const staff = await replicaFor("p1", ORG);
+  const staffPages = [];
+  const staffInner = directTransport(ledger, "p1");
+  const staffSpy = {
+    push: (clientId, ops) => staffInner.push(clientId, ops),
+    pull: async (afterSeq, limit) => {
+      const page = await staffInner.pull(afterSeq, limit);
+      staffPages.push(page.entries.length);
+      return page;
+    },
+  };
+  assert.deepEqual(await staff.sync(staffSpy), { pushed: 0, pulled: 505 });
+  assert.deepEqual(staffPages, [500, 5]);
+  assert.equal(Object.keys(staff.view().confirmed.shifts).length, 505);
+});
+
+test("an optimistic non-exclusive edit disappears from local state after the server rejects it", async () => {
+  const ledger = createLedger({ org: ORG, store: memoryLedgerStore(), clock });
+  const first = await createReplica({ clientId: "d-m1-a", actorId: "m1", store: memoryReplicaStore(), clock, org: ORG });
+  await first.submit({ type: "create_shift", payload: SHIFT });
+  await first.sync(directTransport(ledger, "m1"));
+
+  const futureClock = { now: () => NOW + 25 * 60 * 60 * 1000 };
+  const second = await createReplica({
+    clientId: "d-m1-b", actorId: "m1", store: memoryReplicaStore(), clock: futureClock, org: ORG,
+  });
+  await second.submit({ type: "create_shift", payload: { ...SHIFT, shiftId: "s-future" } });
+  assert.ok(second.view().local.shifts["s-future"]);
+  assert.equal(second.view().confirmed.shifts["s-future"], undefined);
+
+  await second.sync(directTransport(ledger, "m1"));
+  const view = second.view();
+  assert.equal(view.local.shifts["s-future"], undefined);
+  assert.equal(view.confirmed.shifts["s-future"], undefined);
+  assert.equal(second.status(1).status, "rejected");
+  assert.equal(second.status(1).reason, "invalid");
+  assert.deepEqual(view.rejected.map((item) => [item.clientSeq, item.reason]), [[1, "invalid"]]);
+  assert.deepEqual(view.local, view.confirmed);
+});
