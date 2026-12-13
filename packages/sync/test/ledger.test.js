@@ -5,6 +5,7 @@ import {
   createLedger, DeviceBoundError, directTransport, IdempotencyMismatchError, memoryLedgerStore,
   SequenceGapError,
 } from "../src/index.js";
+import { runLedgerStoreContract } from "./ledgerStoreContract.js";
 
 const NOW = Date.UTC(2030, 0, 1, 12, 0);
 const DAY_MS = 86_400_000;
@@ -285,3 +286,5 @@ test("a failing journal commit rejects the batch and leaves memory unchanged", a
   assert.equal((await ledger.read(0, 10)).head, 0);
   assert.deepEqual(await ledger.state(), await makeLedger().ledger.state());
 });
+
+runLedgerStoreContract("memoryLedgerStore", () => ({ store: memoryLedgerStore() }));
