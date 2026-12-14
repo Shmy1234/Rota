@@ -21,9 +21,9 @@ export default async function Dashboard() {
   const week = readSchedule("schedule-35h-daily");
   return (
     <>
-      <section className="relative mb-8 overflow-hidden rounded-2xl border border-line">
-        <Sunrise still rise={0.45} className="absolute inset-0 h-full" />
-        <div className="relative px-6 py-10">
+      <section className="mb-8 grid overflow-hidden rounded-2xl border border-line bg-surface md:grid-cols-[1fr_1.15fr]">
+        <Sunrise still intro rise={1} className="h-36 md:order-2 md:h-full md:min-h-52" />
+        <div className="flex flex-col justify-center px-6 py-7">
           <h1 className="font-display text-3xl">{viewer.isGuest ? "Welcome to the demo" : `Good to see you, ${viewer.user.name.split(" ")[0]}`}</h1>
           <p className="mt-2 max-w-xl text-ink-2">{all.length} runs in your library. The seeded week has {week.shifts.length} shifts across {week.totals.slots} slots.</p>
         </div>

@@ -68,9 +68,41 @@ body {
   }
 }
 
+@property --rise {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .sunrise {
-  position: relative;
   overflow: hidden;
+}
+
+.sunrise-intro {
+  animation: sunrise-intro 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sunrise-intro {
+  from { --rise: 0.05; }
+}
+
+.sunrise .cloud {
+  fill: color-mix(in oklab, var(--surface) 75%, transparent);
+  animation: cloud-drift 38s linear infinite alternate;
+}
+
+.sunrise .cloud-b {
+  animation-duration: 52s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes cloud-drift {
+  from { transform: translateX(-60px); }
+  to { transform: translateX(120px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunrise-intro, .sunrise .cloud { animation: none; }
 }
 
 .sunrise .sky {
@@ -78,7 +110,7 @@ body {
 }
 
 .sunrise .sun-layer {
-  transform: translateY(calc((1 - var(--rise)) * 170px));
+  transform: translateY(calc((1 - var(--rise)) * 210px - 95px));
 }
 
 .sunrise .hill-far {
