@@ -96,6 +96,16 @@ sequenceDiagram
 
 The ledger checks exclusive actions in one total order, so the first claim to arrive takes the slot whatever the device clocks say. Neither phone shows a claim as confirmed until it has the server's verdict.
 
+## Showcase site and motion
+
+The Next.js site in `site/` wraps the engine in a signed-in workspace with a library, schedule, shifts, availability, sync demo and copilot. Run it with `cd site; npm install; npm run dev`, or the guest demo from the sign-in page.
+
+The dashboard opens on a short sunrise banner: the sky warms, the sun clears the hills, clouds drift, and the seven day slots fill in as the week gets staffed. On the homepage the same scene rises as you scroll. All motion stops under `prefers-reduced-motion`.
+
+| Desktop dashboard | Mobile dashboard (390 px) |
+| --- | --- |
+| ![Dashboard with the sunrise banner beside the greeting and the measured metric cards below](docs/images/site-dashboard-desktop.png) | ![Dashboard at 390 px with the sunrise strip above the greeting](docs/images/site-dashboard-mobile.png) |
+
 ## 60-Second Interactive Demo
 
 Requires Node 26 or later.
