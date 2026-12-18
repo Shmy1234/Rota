@@ -115,6 +115,7 @@ async function inTransaction(pool, work) {
 
 export async function postgresLedgerStore({ connectionString, max = 4 }) {
   const pool = new pg.Pool({ connectionString, max });
+  pool.on("error", () => undefined);
   const client = await pool.connect();
   try {
     await client.query("SELECT pg_advisory_lock($1)", [LEDGER_LOCK]);
