@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:08,000
+I built Rota, a scheduling app that lets
+employees request shifts without internet.
+
+2
+00:00:08,000 --> 00:00:16,000
+Two phones can request the same shift.
+Only one person should get the last spot.
+
+3
+00:00:16,000 --> 00:00:24,000
+Cal and Dee each claim the last closing
+shift in this two-phone simulation.
+
+4
+00:00:24,000 --> 00:00:32,000
+Watch the label beside each claim. Both requests
+sit at Pending while the phones are offline.
+
+5
+00:00:32,000 --> 00:00:40,000
+Now the first phone reconnects, and the server
+checks its claim and confirms that request.
+
+6
+00:00:40,000 --> 00:00:48,000
+The second phone comes back next. It is
+rejected with a clear reason: the shift is full.
+
+7
+00:00:48,000 --> 00:00:56,000
+Both pending requests feed into one
+slot, and only the server decides.
+
+8
+00:00:56,000 --> 00:01:04,000
+Each phone keeps a local copy. The server
+processes claims in order against its own state.
+
+9
+00:01:04,000 --> 00:01:12,000
+This line in placement.js compares
+the assigned count with the shift's capacity.
+
+10
+00:01:12,000 --> 00:01:20,000
+If I checked only on the phone, both claims
+would pass. The server's count decides it.
+
+11
+00:01:20,000 --> 00:01:28,000
+Now I replay the same two requests, but
+reverse the order the phones reconnect.
+
+12
+00:01:28,000 --> 00:01:36,000
+Watch who is confirmed now. The person
+who tapped first can still lose that last slot.
+
+13
+00:01:36,000 --> 00:01:44,000
+I tested the synchronization logic across
+200 randomized offline simulation histories.
+
+14
+00:01:44,000 --> 00:01:52,000
+The schedule copies converged in all 200
+runs, with no hard-constraint violations.
+
+15
+00:01:52,000 --> 00:02:00,000
+These were seeded, in-memory simulations,
+and all 14 engine acceptance tests passed.
+
+16
+00:02:00,000 --> 00:02:08,000
+I still need to test reconnection on physical phones.
+Until the server replies, both claims stay pending.
