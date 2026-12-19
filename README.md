@@ -13,7 +13,7 @@ Rota combines durable local replicas and hybrid logical clocks with a single ser
 
 *Offline workforce scheduling.* I built Rota, a scheduling app that lets employees request shifts without an internet connection. I implemented offline synchronization and server-side conflict handling so two employees can't be confirmed for the same last available slot. I tested the synchronization logic across two hundred randomized offline simulations, and the schedule copies converged in every run.
 
-**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+**Walkthrough video:** [watch the two-minute demo](docs/media/walkthrough.mp4). It walks through the real app, the key code and the measured results, with music, sound effects and burned-in captions. An [SRT copy](docs/media/walkthrough.srt) and the [image credits](docs/media/walkthrough-credits.md) are alongside.
 
 ## Headline Performance & Verification Metrics
 
