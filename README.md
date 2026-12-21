@@ -3,7 +3,7 @@
 **Two offline workers can claim the last shift. Only one can be confirmed.**
 Rota combines durable local replicas and hybrid logical clocks with a single server ledger that preserves scheduling constraints and returns an explicit verdict for every exclusive action.
 
-**TypeScript / React / Vite / Fastify / SQLite companion** | **190 Node tests and 5 Jest Expo tests passed** | **Seeded conflict simulation + measured HTTP behavior**
+**TypeScript / React / Vite / Fastify / SQLite companion** | **[25-person scheduling benchmark](docs/cafe-week.md)** | **Seeded conflict simulation + measured HTTP behavior**
 
 [Sahil Regonda](https://github.com/Shmy1234) | [Interactive tour](#60-second-interactive-demo) | [Engineering specification](docs/spec.md)
 
@@ -143,6 +143,8 @@ On Linux use `.venv/bin/python`. The test runner creates disposable loopback dat
 ## Manager workflow
 
 Run `npm run demo` and sign in as Maya. Choose Generate schedule on the seeded week, review the coverage, late shift spread and proposed assignments, then publish the week. Generation reads confirmed data. Publication queues one operation and the ledger can reject a stale proposal atomically. Demo staff have 35-hour weekly limits and daily 06:00 to 22:00 availability.
+
+On a seeded cafe week, greedy scheduling scored 26 and CP-SAT proved the minimum of 10. Both filled all 56 slots. Run `node scripts/solver-benchmark.js` for the [independent checks, lower bound and timings](docs/cafe-week.md).
 
 The Python child uses one CP-SAT worker. Without OR-Tools it tries a bounded search for full feasible coverage. Timeout without a solution returns unknown. Install the solver requirements for optimization and the full test suite.
 

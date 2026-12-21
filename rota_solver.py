@@ -72,7 +72,7 @@ class Problem:
                     assignments=[dict(shiftId=s, personId=p) for s, p in sorted(chosen)])
 
 
-def optimize(q, cp):
+def optimize(q, cp, solver):
     model = cp.CpModel()
     x = {k: model.new_bool_var("") for k in sorted(q.allowed)}
     for k in sorted(q.fixed):
@@ -95,7 +95,6 @@ def optimize(q, cp):
     model.add_min_equality(low, late or [0])
     model.minimize(10*(high-low) + sum({"prefer": -1, "avoid": 3}[v]*x.get(k, 0)
                                        for k, v in q.pref.items()))
-    solver = cp.CpSolver()
     solver.parameters.num_search_workers = 1
     solver.parameters.random_seed = q.seed
     solver.parameters.max_time_in_seconds = q.limit
@@ -159,7 +158,7 @@ def solve(q):
         from ortools.sat.python import cp_model
     except (ImportError, OSError):
         return fallback(q)
-    return optimize(q, cp_model)
+    return optimize(q, cp_model, cp_model.CpSolver())
 
 
 if __name__ == "__main__":
