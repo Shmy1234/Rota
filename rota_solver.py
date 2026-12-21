@@ -33,7 +33,10 @@ class Problem:
         self.people = indexed(data["people"])
         self.shifts = indexed(data["shifts"])
         self.fixed = set(map(key, data["fixed"]))
-        self.pref = {key(r): r["preference"] for r in data["preferences"]}
+        preferences = {key(r): r["preference"] for r in data["preferences"]}
+        if not set(preferences.values()) <= {"prefer", "avoid", "neutral"}:
+            raise ValueError
+        self.pref = {k: v for k, v in preferences.items() if v != "neutral"}
         self.times = {s: interval(row) for s, row in self.shifts.items()}
         zone = timezone.utc if data["timezone"] == "UTC" else ZoneInfo(data["timezone"])
         self.week = {s: a.astimezone(zone).isocalendar()[:2] for s, (a, b) in self.times.items()}
