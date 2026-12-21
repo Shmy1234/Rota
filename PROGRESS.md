@@ -2,6 +2,10 @@
 
 ## December 21, 2026
 
+- Issue #40 reproduced four incorrect successes at b585ae7. Both Python and Python with -S accepted an unknown mark followed by neutral and null followed by prefer. The unchanged fast baseline passed 219 Node and 5 Jest tests.
+- The solver validates each mark before storing it. Invalid rows in either order exit 2 with empty stdout and an invalid_problem error on stderr. The last valid mark still wins and neutral clears scoring.
+- All 14 focused tests passed. Every non-timing field matched the frozen cafe week, including both 56-slot schedules, objectives 26 and 10, and the infeasible shortage.
+
 - Issue #42 reproduced a 10-second cancellation on Windows and Ubuntu 24.04 with Node 26.13.1. The unchanged Windows fast run passed 217 Node and 5 Jest tests. A chunked POST left open one byte past 3 MiB exposed the missing bytes when the five-second timer was frozen.
 - Fastify reads the entire chunk that crosses 1 MiB. The server now counts its excess toward the 2 MiB discard budget. All six upload tests passed on both systems, including completion at exactly 3 MiB, closure one byte over and a successful follow-up request. The isolated Windows PostgreSQL refusal and recovery case passed. Fresh hosted CI and review remain pending.
 
