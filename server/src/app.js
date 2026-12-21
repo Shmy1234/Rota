@@ -9,12 +9,48 @@ const MAX_LIMIT = 1000;
 const BODY_LIMIT = 1024 * 1024;
 const PUBLIC_PATHS = new Set(["/v1/auth/refresh", "/v1/auth/logout", "/v1/auth/login", "/v1/health", "/v1/org"]);
 
+function discardOversize(raw, reply) {
+  const maxDiscard = 2 * BODY_LIMIT;
+  let discarded = 0;
+  const deadline = setTimeout(terminate, 5000);
+
+  function cleanup() {
+    clearTimeout(deadline);
+    raw.off("data", count);
+    raw.off("end", refuse);
+    raw.off("close", cleanup);
+    raw.off("error", cleanup);
+  }
+
+  function refuse() {
+    cleanup();
+    reply.code(413).send({ error: "too_large" });
+  }
+
+  function terminate() {
+    reply.header("connection", "close");
+    reply.raw.once("finish", () => raw.destroy());
+    refuse();
+  }
+
+  function count(chunk) {
+    discarded += chunk.length;
+    if (discarded > maxDiscard) terminate();
+  }
+
+  if (Number(raw.headers["content-length"]) > maxDiscard) return terminate();
+  raw.once("error", cleanup);
+  raw.once("close", cleanup);
+  raw.once("end", refuse);
+  raw.on("data", count);
+  raw.resume();
+}
+
 function refusal(error) {
   if (error instanceof ParseError) return [400, "invalid_request"];
   if (error instanceof DeviceBoundError) return [403, "device_bound"];
   if (error instanceof SequenceGapError) return [409, "sequence_gap"];
   if (error instanceof IdempotencyMismatchError) return [409, "idempotency_mismatch"];
-  if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") return [413, "too_large"];
   if (error.statusCode >= 400 && error.statusCode < 500) return [error.statusCode, "invalid_request"];
   return [500, "internal_error"];
 }
@@ -46,6 +82,7 @@ export function buildApp({ config, org, ledger, auth, loggerStream }) {
   });
 
   app.setErrorHandler((error, request, reply) => {
+    if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") return discardOversize(request.raw, reply);
     const [status, code] = refusal(error);
     if (status === 500) request.log.error({ err: { name: error.name } }, "unhandled error");
     reply.code(status).send({ error: code });
