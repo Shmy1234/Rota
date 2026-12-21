@@ -9,9 +9,24 @@ const MAX_LIMIT = 1000;
 const BODY_LIMIT = 1024 * 1024;
 const PUBLIC_PATHS = new Set(["/v1/auth/refresh", "/v1/auth/logout", "/v1/auth/login", "/v1/health", "/v1/org"]);
 
-function discardOversize(raw, reply) {
+function trackChunkedBody(request, reply, payload, done) {
+  if (request.headers["transfer-encoding"]) {
+    let received = 0;
+    function count(chunk) {
+      received += chunk.length;
+      if (received > BODY_LIMIT) {
+        request.bodyOverflow = received - BODY_LIMIT;
+        payload.off("data", count);
+      }
+    }
+    payload.on("data", count);
+    payload.once("close", () => payload.off("data", count));
+  }
+  done(null, payload);
+}
+
+function discardOversize(raw, reply, discarded = 0) {
   const maxDiscard = 2 * BODY_LIMIT;
-  let discarded = 0;
   const deadline = setTimeout(terminate, 5000);
 
   function cleanup() {
@@ -38,7 +53,7 @@ function discardOversize(raw, reply) {
     if (discarded > maxDiscard) terminate();
   }
 
-  if (Number(raw.headers["content-length"]) > maxDiscard) return terminate();
+  if (discarded > maxDiscard || Number(raw.headers["content-length"]) > maxDiscard) return terminate();
   raw.once("error", cleanup);
   raw.once("close", cleanup);
   raw.once("end", refuse);
@@ -81,8 +96,10 @@ export function buildApp({ config, org, ledger, auth, loggerStream }) {
     return undefined;
   });
 
+  app.addHook("preParsing", trackChunkedBody);
+
   app.setErrorHandler((error, request, reply) => {
-    if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") return discardOversize(request.raw, reply);
+    if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") return discardOversize(request.raw, reply, request.bodyOverflow);
     const [status, code] = refusal(error);
     if (status === 500) request.log.error({ err: { name: error.name } }, "unhandled error");
     reply.code(status).send({ error: code });

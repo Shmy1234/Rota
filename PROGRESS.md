@@ -2,6 +2,9 @@
 
 ## December 21, 2026
 
+- Issue #42 reproduced a 10-second cancellation on Windows and Ubuntu 24.04 with Node 26.13.1. The unchanged Windows fast run passed 217 Node and 5 Jest tests. A chunked POST left open one byte past 3 MiB exposed the missing bytes when the five-second timer was frozen.
+- Fastify reads the entire chunk that crosses 1 MiB. The server now counts its excess toward the 2 MiB discard budget. All six upload tests passed on both systems, including completion at exactly 3 MiB, closure one byte over and a successful follow-up request. The isolated Windows PostgreSQL refusal and recovery case passed. Fresh hosted CI and review remain pending.
+
 - Issue #41 fixes an intermittent connection reset when Fastify rejects a declared oversized body before the upload finishes. A split 1.1 MB POST reproduced the reset at 96c17cf even though the unchanged fast run passed 213 Node and 5 Jest tests.
 - The 1 MiB parser limit and 500-operation limit remain unchanged. The server discards up to 2 MiB after rejection for at most five seconds. Excessive lengths, exhausted budgets and stalls close the connection. Aborts release the timer and listeners.
 - Four HTTP regressions passed, including chunked delivery and cancellation. The original malformed and oversized batch case passed on isolated PostgreSQL. All four refusals left the ledger head at zero and the next valid write advanced it to one.

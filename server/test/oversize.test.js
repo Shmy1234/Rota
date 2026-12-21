@@ -104,3 +104,45 @@ test("chunked uploads cannot keep streaming beyond the discard budget", { timeou
   assert.deepEqual(await json(response), { error: "too_large" });
   assert.equal(submit.mock.callCount(), 0);
 });
+
+test("a chunk crossing the parser limit counts toward the discard budget", { timeout: 10000 }, async t => {
+  const { upload, submit } = await listen(t);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const req = upload();
+  const received = once(req, "response");
+  const closed = new Promise(resolve => req.once("close", resolve));
+  const first = 1024 * 1024 + 65536;
+  if (!req.write(Buffer.alloc(first))) await once(req, "drain");
+  req.write(Buffer.alloc(3 * 1024 * 1024 + 1 - first));
+  const [response] = await received;
+  assert.equal(response.statusCode, 413);
+  assert.equal(response.headers.connection, "close");
+  assert.deepEqual(await json(response), { error: "too_large" });
+  await closed;
+  assert.equal(submit.mock.callCount(), 0);
+  const next = upload();
+  next.end(JSON.stringify({ clientId: "c", ops: [] }));
+  const [ok] = await once(next, "response");
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(await json(ok), { results: [] });
+  assert.equal(submit.mock.callCount(), 1);
+});
+
+test("a chunked upload can finish exactly at the discard budget", { timeout: 10000 }, async t => {
+  const { server, upload, submit } = await listen(t);
+  let complete;
+  server.once("request", (incoming, response) => {
+    response.once("finish", () => { complete = incoming.complete; });
+  });
+  const req = upload();
+  const received = once(req, "response");
+  for (let i = 0; i < 96; i++) {
+    if (!req.write(Buffer.alloc(32768))) await once(req, "drain");
+  }
+  req.end();
+  const [response] = await received;
+  assert.equal(response.statusCode, 413);
+  assert.equal(complete, true);
+  assert.deepEqual(await json(response), { error: "too_large" });
+  assert.equal(submit.mock.callCount(), 0);
+});
