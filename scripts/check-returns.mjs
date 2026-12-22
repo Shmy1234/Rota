@@ -149,7 +149,12 @@ export async function lostExchange([context], url, ledger, signIn, { cluster }) 
     clientSeq: 1, observedSeq: 7, hlc: { wallMs: Date.now(), counter: 0 },
   }]);
   await context.setOffline(false);
-  await button(page, /Offer swap for/).click();
+  const restored = button(page, /Offer swap for/);
+  await restored.waitFor();
+  assert.equal(await page.getByRole("alert").filter({ hasText: /offered shift/i }).count(), 0);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  assert.deepEqual((await saved(page)).ops, []);
+  await restored.click();
   await context.setOffline(true);
   await page.getByLabel("Offer to").selectOption("p04");
   await form.counter.selectOption("early");
