@@ -2,6 +2,12 @@
 
 ## December 21, 2026
 
+- #46 on PR #44 started at fa47c91. Unchanged fast 20261222T034102Z passed 232 Node and 5 Jest tests. Chromium 161.0.8219.4 submitted a claim at cursor 2 to a replacement ledger at head 1. Changing rest from 600 to 605 minutes also let a claim through. A delayed login undid sibling sign-out. Malformed verdicts hid pending work or crashed rendering, a missing mapping stranded the original queue and denied storage left a blank page.
+- [Reconnect and session checks](scripts/check-recovery.mjs) exercise automatic and manual sync, both login completion orders and storage recovery. Every batch checks the live organization, head and last pulled entry. Refusal preserves the queue. Reopening requires the original mapping when its replica survives. A blocked browser can retry after storage access returns.
+- Browser checks use temporary profiles and disposable PostgreSQL. The server has no atomic ledger identity check. A replacement between validation and POST remains possible. The simulated cafe week matched every frozen non-timing field, including 56 slots, greedy 26, optimum and bound 10, and an infeasible shortage. Final evidence belongs in PR #44 and the local handoff.
+
+## Earlier on December 21
+
 - #45 on PR #44 started at c98af3c. The unchanged fast run 20261222T021804Z passed 230 Node and 5 Jest tests. In Chromium 161.0.8219.4 the last surviving tab erased Cal's queued claim. PostgreSQL stayed at head 1 with no assignment. Online Retry opened a mismatched workspace after offline refusal, and recovery lacked Sign out.
 - The [browser checks](scripts/check-tabs.mjs) now verify one confirmation at head 2 with the original client and sequence. A delayed pull overlapped two submissions. Both survived reload and confirmed at head 4. A live mapping change, offline reload and online Retry refused another actor's replica. Missing and malformed replicas offered sign-out without clearing other accounts.
 - Per-account Web Locks serialize appends. Each sync save checks the session and compares the durable snapshot under the lock. The browser requires Web Locks and local storage. Recovery preserves queued data when ownership is uncertain. No OS install, simulator or physical device evidence. Final gate summaries belong in the PR and local handoff.

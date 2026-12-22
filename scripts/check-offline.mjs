@@ -1,3 +1,4 @@
+import { damagedStorage, reconnect, sessions } from "./check-recovery.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { writeWorker } from "../web/shell.mjs";
 import assert from "node:assert/strict";
@@ -261,7 +262,7 @@ async function scenario(cluster, check, count) {
 const cluster = await startCluster();
 if (!cluster) throw Error("Set PG_BIN to the PostgreSQL bin directory");
 try {
-  for (const check of [handover, isolation, recovery, interleaving, run]) {
+  for (const check of [reconnect, sessions, damagedStorage, handover, isolation, recovery, interleaving, run]) {
     try {
       await scenario(cluster, check, check === run ? 2 : 1);
     } catch (failure) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { rotate, revoke, ApiError } from "./api";
+import { useSession } from "./useSession";
 import { Activity } from "./components/Activity";
 import { SkipLink } from "./components/SkipLink";
 import { Availability } from "./components/Availability";
@@ -14,18 +14,6 @@ import { Swaps } from "./components/Swaps";
 import { SyncBadge } from "./components/SyncBadge";
 import { Ctx } from "./context";
 import { useDevice } from "./useDevice";
-import type { Session } from "./types";
-
-function readSession(): Session | undefined {
-  const raw = localStorage.getItem("rota:session");
-  if (!raw) return undefined;
-  try {
-    const session = JSON.parse(raw) as Session;
-    return session && (session.refreshToken || Date.parse(session.expiresAt) > Date.now()) ? session : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function useRoute(): string {
   const [route, setRoute] = useState(location.hash.replace("#/", ""));
@@ -54,54 +42,9 @@ function Header({ nav, controls }: { nav?: React.ReactNode; controls?: React.Rea
 
 export function App() {
   const route = useRoute();
-  const [session, setSession] = useState(readSession);
-  const { device, failed, retry } = useDevice(session);
+  const { session, signIn, signOut, blocked, reload } = useSession();
+  const { device, failed, retry, orphan } = useDevice(session);
   const org = device?.org;
-
-  const signIn = (next: Session) => { localStorage.setItem("rota:session", JSON.stringify(next)); setSession(next); };
-  const signOut = () => {
-    const current = readSession();
-    if (current?.token !== session?.token || current?.refreshToken !== session?.refreshToken) {
-      setSession(current);
-      return;
-    }
-    if (session?.refreshToken) void revoke(session.refreshToken).catch(() => {});
-    localStorage.removeItem("rota:session");
-    setSession(undefined);
-    location.hash = "#/schedule";
-  };
-
-  useEffect(() => {
-    if (!session?.refreshToken) return;
-    const current = session.refreshToken;
-    let closed = false;
-    const renew = async () => {
-      const saved = readSession();
-      if (closed) return;
-      if (saved?.refreshToken !== current) return setSession(saved);
-      try {
-        const next = await rotate(current);
-        if (!closed && readSession()?.refreshToken === current) signIn(next);
-      } catch (error) {
-        if (closed) return;
-        if (error instanceof ApiError && error.status === 401) {
-          const latest = readSession();
-          if (latest?.refreshToken !== current) setSession(latest);
-          else signOut();
-        } else timer = window.setTimeout(attempt, 30000);
-      }
-    };
-    const attempt = () => navigator.locks ? navigator.locks.request("rota:renew", renew) : renew();
-    let timer = window.setTimeout(attempt, Math.max(0, Date.parse(session.expiresAt) - Date.now() - 60000));
-    return () => { closed = true; window.clearTimeout(timer); };
-  }, [session]);
-  useEffect(() => {
-    const changed = (event: StorageEvent) => {
-      if (event.key === "rota:session" || event.key === null) setSession(readSession());
-    };
-    window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
-  }, []);
 
   const ctx = useMemo(() => {
     const me = org?.people.find((p) => p.id === session?.personId);
@@ -126,8 +69,8 @@ export function App() {
       </>
     );
   }
-  if (!session) return <Login onLogin={signIn} />;
-  if (failed) {
+  if (!blocked && !session) return <Login onLogin={signIn} />;
+  if (blocked || failed) {
     return (
       <>
         <Header />
@@ -135,11 +78,12 @@ export function App() {
           <div className="empty">
             <h1>Cannot open your schedule</h1>
             <p className="banner bad" role="alert">
-              Check your connection and retry. If the saved schedule is missing or does not match your account,
-              sign out. Saved changes stay on this device.
+              {blocked ? "Allow site storage in your browser, then retry. Do not clear saved site data."
+                : orphan ? "The client mapping for this account is missing. Restore it from a backup before retrying. Keep the saved site data."
+                : "Check your connection, server and site storage, then retry. You can sign out without clearing saved changes."}
             </p>
-            <button className="btn" type="button" onClick={retry}>Retry</button>
-            <button className="btn" type="button" onClick={signOut}>Sign out</button>
+            <button className="btn" type="button" onClick={blocked ? reload : retry}>Retry</button>
+            {!blocked && <button className="btn" type="button" onClick={signOut}>Sign out</button>}
           </div>
         </main>
       </>

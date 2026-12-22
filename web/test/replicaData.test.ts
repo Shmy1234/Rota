@@ -23,3 +23,37 @@ test("recovery refuses corrupt records before replay", () => {
     assert.throws(() => parseReplica(JSON.stringify({ ...original, ...change }), owner));
   }
 });
+
+const claim = { type: "claim_shift", payload: { personId: "p03", shiftId: "last" },
+  clientSeq: 1, observedSeq: 0, hlc: original.hlc };
+const entry = { ...claim, actorId: owner.personId, clientId: owner.clientId, seq: 1 };
+
+function restore(op: object, entries: object[] = []) {
+  return parseReplica(JSON.stringify({ ...original, ops: [{ ...claim, ...op }], entries, cursor: entries.length }), owner);
+}
+
+test("queue verdicts need the correct kind, sequence and matching pulled operation", () => {
+  for (const change of [
+    { status: "confirmed" }, { status: "confirmed", seq: 0 }, { status: "accepted", seq: 2 },
+    { status: "rejected", reason: {} }, { status: "rejected", reason: "" },
+    { status: "rejected", reason: "invalid", seq: 1 }, { status: "pending", seq: 1 },
+    { status: "pending", reason: "invalid" }, { status: "pending", observedSeq: 1 },
+  ]) assert.throws(() => restore(change), JSON.stringify(change));
+  for (const change of [{ actorId: "p04" }, { clientId: "other" }, { clientSeq: 2 },
+    { payload: { ...claim.payload, shiftId: "other" } }, { hlc: { wallMs: 1, counter: 0 } }]) {
+    assert.throws(() => restore({ status: "confirmed", seq: 1 }, [{ ...entry, ...change }]));
+  }
+});
+
+test("push receipts survive the gap before pull and agree with history after pull", () => {
+  const preference = { type: "set_preference", payload: { ...claim.payload, preference: "prefer" } };
+  for (const receipt of [{ status: "confirmed", seq: 1 }, { ...preference, status: "accepted", seq: 1 }]) {
+    restore(receipt);
+    restore(receipt, [{ ...entry, ...receipt }]);
+  }
+  assert.throws(() => restore({ ...preference, status: "accepted", seq: 1 }, [entry]));
+  assert.throws(() => restore({ ...preference, status: "confirmed", seq: 1 }));
+  assert.throws(() => restore({ status: "rejected", reason: "invalid" }, [entry]));
+  restore({ status: "pending" });
+  restore({ status: "rejected", reason: "capacity_full" });
+});

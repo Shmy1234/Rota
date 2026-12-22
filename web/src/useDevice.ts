@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { fetchOrg } from "./api";
-import { openBrowserReplica } from "./browserReplica";
+import { MissingMapping, openBrowserReplica } from "./browserReplica";
 import { Device } from "./device";
 import type { Session } from "./types";
 
-type Result = { session: Session; device?: Device };
+type Result = { session: Session; device?: Device; orphan?: boolean };
 
 export function useDevice(session?: Session) {
   const [attempt, retry] = useState(0);
@@ -18,8 +18,8 @@ export function useDevice(session?: Session) {
       controller.abort();
       device?.close();
     };
-    const fail = () => {
-      if (!signal.aborted) setResult({ session });
+    const fail = (error?: unknown) => {
+      if (!signal.aborted) setResult({ session, orphan: error instanceof MissingMapping });
       close();
     };
     const open = async () => {
@@ -34,7 +34,7 @@ export function useDevice(session?: Session) {
     return close;
   }, [session, attempt]);
   const current = result?.session === session ? result : undefined;
-  return { device: current?.device, failed: !!current && !current.device, retry: () => {
+  return { orphan: current?.orphan, device: current?.device, failed: !!current && !current.device, retry: () => {
     setResult(undefined);
     retry(attempt + 1);
   } };

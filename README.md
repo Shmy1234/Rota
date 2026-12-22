@@ -45,6 +45,8 @@ The [sibling tab checks](scripts/check-tabs.mjs) start with two login tabs in on
 
 Cal's client mapping was also pointed at Dee's saved queue. Recovery refused the mismatch during a pull, on offline reload and on online Retry. Dee's data stayed unchanged. Missing and malformed records offered Sign out.
 
+The [recovery checks](scripts/check-recovery.mjs) count operation POSTs during automatic and manual reconnect. They exercise a lower ledger head, a changed organization, a delayed login on either side of sign-out, damaged verdicts, missing client mappings and denied storage access.
+
 For manual installation, run these commands in two clean Bash terminals after building. Keep the API in memory with the default local configuration. Open the loopback URL, use Chromium's install command, sign in online and let the first sync finish before disconnecting.
 
 ```sh
@@ -62,7 +64,9 @@ The automated check covers Chromium eligibility and offline navigation. OS insta
 ## What survives a disconnect
 
 - [The build](web/shell.mjs) hashes the worker and seven public files. [The worker](web/worker.js) installs the HTML, entry JS, CSS, favicon, manifest and two PNGs with integrity checks and omitted credentials. It skips APIs, authorization headers, query strings and the demo account chunk. Updates wait for controlled tabs to close.
-- [The web client](web/src/useDevice.ts) uses the saved organization offline. [Replica validation](web/src/replicaData.ts) checks the actor, client, organization, queue and log before replay, including after an online Retry. A changed organization or a server head behind the saved cursor requires recovery. Sign out removes the session and keeps per-person queues for later recovery.
+- [The web client](web/src/useDevice.ts) uses the saved organization offline. [Replica validation](web/src/replicaData.ts) checks the actor, client, organization, queue and log before replay, including after an online Retry. An exclusive claim needs a confirmation sequence. A nonexclusive edit can be accepted before its log entry arrives. Once pulled, the entry must match the owner, client sequence, operation and clock.
+- Before each queued batch the browser requests the organization and checks the ledger head against both the cursor and saved receipts. It compares the entry at the cursor when present. A mismatch stops sync. Restore the original server and choose Retry. These reads cannot detect every divergent history or a server change between the checks and the write.
+- [Signing out](web/src/useSession.ts) keeps each person's queue. A newer login supersedes earlier outstanding requests even after sign-out. If storage is blocked, allow site storage and retry. If a client mapping is missing while its replica survives, restore the original mapping from backup before retrying. The browser will not guess ownership or silently replace that queue.
 - [Browser storage](web/src/browserReplica.ts) requires Web Locks on a secure origin or loopback. Each submit reads and appends under the account lock. Sync releases the lock for network calls and checks the session, mapping and original snapshot again before saving. A newer write wins. The next sync reads the durable queue and retries with the same operation IDs.
 - Local storage is readable by same-origin scripts. Use a private profile. Clearing site data can destroy unsent edits. Offline logout cannot guarantee server revocation.
 - [The replica](packages/sync/src/replica.js) saves operations before sync. The ledger deduplicates retries by client and sequence. Stale availability can make a local claim look possible, so the server rechecks capacity, qualifications, rest and hours before confirmation.

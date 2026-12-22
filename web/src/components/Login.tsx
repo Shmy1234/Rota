@@ -6,7 +6,7 @@ import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 
 type Props = {
-  onLogin: (session: Session) => void;
+  onLogin: (authenticate: () => Promise<Session>) => Promise<void>;
 };
 
 export function Login({ onLogin }: Props) {
@@ -23,7 +23,7 @@ export function Login({ onLogin }: Props) {
     setBusy(true);
     setError("");
     try {
-      onLogin(await login(name, secret));
+      await onLogin(() => login(name, secret));
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : "unreachable";
       setError(

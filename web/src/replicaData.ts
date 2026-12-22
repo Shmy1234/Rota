@@ -1,4 +1,4 @@
-import { parseHlc, parseId, parseOperation, parseOrganization, ZERO_HLC } from "@rota/core";
+import { isExclusive, parseHlc, parseId, parseOperation, parseOrganization, ZERO_HLC } from "@rota/core";
 import type { Org } from "./types";
 
 export type Owner = { personId: string; clientId: string };
@@ -30,14 +30,67 @@ function validateHistory(data: Record<string, unknown>) {
   });
 }
 
-function validateQueue(data: Record<string, unknown>) {
-  if (!Array.isArray(data.ops)) throw Error("Missing operations");
-  data.ops.forEach((operation: unknown, index: number) => {
+function signature(item: Record<string, unknown>) {
+  const operation = parseOperation({ type: item.type, payload: item.payload }, "operation");
+  return JSON.stringify([item.clientSeq, parseHlc(item.hlc, "hlc"), operation]);
+}
+
+function validateVerdict(item: Record<string, unknown>, entries: unknown[], owner: Owner) {
+  const { status, reason, seq, observedSeq } = item;
+  if (!Number.isSafeInteger(observedSeq) || Number(observedSeq) < 0 || Number(observedSeq) > entries.length) {
+    throw Error("Invalid observation");
+  }
+  if (status === "pending" && seq === undefined && reason === undefined) return;
+  if (status === "rejected" && seq === undefined && typeof reason === "string" && reason.trim()) return;
+  const expected = isExclusive(String(item.type)) ? "confirmed" : "accepted";
+  if (status !== expected || reason !== undefined || !Number.isSafeInteger(seq) || Number(seq) <= Number(observedSeq)) {
+    throw Error("Invalid verdict");
+  }
+  if (Number(seq) > entries.length) return;
+  const entry = record(entries[Number(seq) - 1]);
+  if (entry.actorId !== owner.personId || entry.clientId !== owner.clientId || signature(entry) !== signature(item)) {
+    throw Error("Verdict disagrees with history");
+  }
+}
+
+function validateQueue(data: Record<string, unknown>, owner: Owner) {
+  if (!Array.isArray(data.ops) || !Array.isArray(data.entries)) throw Error("Missing operations");
+  const entries = data.entries;
+  let last = 0;
+  let waiting = false;
+  for (const [index, operation] of data.ops.entries()) {
     const item = validateOperation(operation);
-    const statuses = ["pending", "confirmed", "accepted", "rejected"];
-    if (item.clientSeq !== index + 1 || typeof item.status !== "string" || !statuses.includes(item.status)) throw Error("Invalid queue");
-    if (!Number.isSafeInteger(item.observedSeq) || Number(item.observedSeq) < 0) throw Error("Invalid observation");
-  });
+    if (item.clientSeq !== index + 1 || (waiting && item.status !== "pending")) throw Error("Invalid queue");
+    validateVerdict(item, entries, owner);
+    waiting = item.status === "pending";
+    if (item.seq !== undefined) {
+      if (Number(item.seq) <= last) throw Error("Invalid sequence order");
+      last = Number(item.seq);
+    }
+  }
+  for (const entry of entries) {
+    if (entry.clientId !== owner.clientId) continue;
+    if (entry.actorId !== owner.personId || data.ops[entry.clientSeq - 1]?.seq !== entry.seq) {
+      throw Error("Unexpected client entry");
+    }
+  }
+  return Math.max(last, entries.length);
+}
+
+export function matchesOrg(org: Org, live: Org) {
+  try {
+    return JSON.stringify(org) === JSON.stringify(parseOrganization(live, "org"));
+  } catch {
+    return false;
+  }
+}
+
+export function matchesEntry(saved: unknown, live: unknown) {
+  if (!live) return false;
+  const left = record(saved);
+  const right = record(live);
+  return left.seq === right.seq && left.clientId === right.clientId && left.actorId === right.actorId &&
+    signature(left) === signature(right);
 }
 
 export function parseReplica(raw: string, owner: Owner, live?: Org) {
@@ -47,9 +100,9 @@ export function parseReplica(raw: string, owner: Owner, live?: Org) {
   if (data.clientId !== owner.clientId || data.actorId !== owner.personId) throw Error("Wrong replica owner");
   const org = parseOrganization(data.org, "org");
   if (!org.people.some(({ id }) => id === owner.personId)) throw Error("Unknown member");
-  if (live && JSON.stringify(org) !== JSON.stringify(parseOrganization(live, "org"))) throw Error("Wrong organization");
+  if (live && !matchesOrg(org, live)) throw Error("Wrong organization");
   parseHlc(data.hlc, "hlc");
   validateHistory(data);
-  validateQueue(data);
-  return { data, org };
+  const minimum = validateQueue(data, owner);
+  return { data, org, minimum, tail: (data.entries as unknown[]).at(-1) };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-async function saved(page, personId = "p03") {
+export async function saved(page, personId = "p03") {
   return page.evaluate((id) => {
     const client = localStorage["rota:client:" + id];
     return JSON.parse(localStorage["rota:replica:" + client]);
@@ -19,7 +19,7 @@ async function loginTabs(context, url, signIn) {
   return tabs;
 }
 
-async function claim(page, name = /Claim barista/) {
+export async function claim(page, name = /Claim barista/) {
   await page.getByRole("button", { name }).click();
   await page.getByRole("button", { name: "Confirm claim" }).click();
   await page.locator("dialog.action-sheet").waitFor({ state: "hidden" });
@@ -58,7 +58,7 @@ export async function handover([context], url, ledger, signIn) {
   assert.equal((await ledger.read(0, 10)).head, 2);
 }
 
-async function signOut(page) {
+export async function signOut(page) {
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("heading", { name: "Sign in to Rota" }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem("rota:session")), null);

@@ -47,7 +47,7 @@ export const REASONS: Record<string, string> = {
   swap_closed: "The swap was already closed.",
 };
 
-export const reasonText = (reason: string): string => REASONS[reason] ?? reason;
+export const reasonText = (reason: string): string => Object.hasOwn(REASONS, reason) ? REASONS[reason] : reason;
 
 export function describeOperation(type: string, payload: Record<string, unknown>, state: State, org: Org): string {
   const shift = state.shifts[String(payload.shiftId)];

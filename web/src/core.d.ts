@@ -1,4 +1,5 @@
 declare module "@rota/core" {
+  export function isExclusive(type: string): boolean;
   export const ZERO_HLC: { wallMs: number; counter: number };
   export function parseHlc(value: unknown, path: string): unknown;
   export function parseId(value: unknown, path: string): string;
