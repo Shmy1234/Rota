@@ -41,6 +41,10 @@ node scripts/check-offline.mjs
 2. Dee reconnected and saw `capacity_full`. Both schedules showed Cal. The server held one assignment and two log entries, the shift and the winning claim.
 3. Signing out cleared the sibling tab and an offline reload showed the login screen. Switching accounts hid the previous rejection. Chromium reported no manifest or installability errors. The old shell worked offline until its last tab closed, then the new version loaded offline.
 
+The [local save checks](scripts/check-saves.mjs) simulate a full browser store and delay writes with Web Locks. If an edit fails, keep the form open, restore storage access or free space without clearing Rota data, then repeat the action. Unsaved input lives only in the open form. A shift marked **saved locally** survives offline reload. The server merges it on sync. The pending count covers exclusive actions such as assignments and swap decisions.
+
+If the schedule cannot reopen after a successful write, choose **Retry** to read the existing queue. Check the schedule before entering the same change again.
+
 The [sibling tab checks](scripts/check-tabs.mjs) start with two login tabs in one profile. At c98af3c the surviving tab replaced Cal's pending operation with an empty queue. The ledger stayed at head 1. After the fix the same client and sequence produced one assignment and head 2, even after another sync. A separate test held a pull response while two tabs submitted claims. Both claims survived offline reload with distinct sequences and confirmed once each.
 
 Cal's client mapping was also pointed at Dee's saved queue. Recovery refused the mismatch during a pull, on offline reload and on online Retry. Dee's data stayed unchanged. Missing and malformed records offered Sign out.

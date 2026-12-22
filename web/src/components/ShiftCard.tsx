@@ -1,3 +1,4 @@
+import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { claimStatus } from "../claimStatus";
 import { ActionSheet } from "./ActionSheet";
 import { useRef, useState } from "react";
@@ -37,9 +38,10 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   const status = claimStatus(state, org, me, shiftId, pending, Date.now());
   const canClaim = status === "available" || status === "unmarked";
   const assignable = org.people.filter(
-    (person) => person.kind === "staff" && person.roles.includes(shift.role) && !held.includes(person.id),
+    (person) => person.kind === "staff" && person.roles.includes(shift.role) && !held.includes(person.id)
+      && !ghost.some((op) => op.payload.personId === person.id),
   );
-  const submit = (type: string, payload: Record<string, unknown>) => void device.submit({ type, payload });
+  const { save, busy, failed, clearFailure } = useLocalSave(device, `manage:${shiftId}`);
   const range = timeRange(shift);
   const pref = state.preferences[me.id]?.[shiftId];
 
@@ -71,6 +73,8 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   };
 
   const stopConfirming = () => {
+    if (busy) return;
+    clearFailure();
     setConfirming(false);
     cancelRef.current?.focus();
   };
@@ -114,7 +118,8 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
                 className="x"
                 type="button"
                 aria-label={`Unassign ${nameOf(org, id)} from ${shift.role} ${range}`}
-                onClick={() => submit("unassign", { shiftId, personId: id })}
+                disabled={busy}
+                onClick={() => void save({ type: "unassign", payload: { shiftId, personId: id } })}
               >
                 ×
               </button>
@@ -163,6 +168,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
         <div className="manage">
           <select
             aria-label={`Assign a person to ${shift.role} ${range}`}
+            disabled={busy}
             value={picked}
             onChange={(event) => setPicked(event.target.value)}
           >
@@ -172,8 +178,8 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           <button
             className="btn small"
             type="button"
-            disabled={!picked}
-            onClick={() => { submit("assign", { shiftId, personId: picked }); setPicked(""); }}
+            disabled={busy || !assignable.some((person) => person.id === picked)}
+            onClick={() => void save({ type: "assign", payload: { shiftId, personId: picked } }, () => setPicked(""))}
           >
             Assign
           </button>
@@ -186,6 +192,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
                 className="btn quiet small"
                 type="button"
                 aria-label={`Cancel shift: ${shift.role} ${range}`}
+                disabled={busy}
                 aria-expanded={confirming}
                 onClick={() => setConfirming(!confirming)}
               >
@@ -196,11 +203,12 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
                 className="btn danger small"
                 type="button"
                 aria-label={`Confirm cancel ${shift.role} ${range}`}
-                onClick={() => { submit("cancel_shift", { shiftId }); setConfirming(false); }}
+                disabled={busy}
+                onClick={() => void save({ type: "cancel_shift", payload: { shiftId } }, () => setConfirming(false))}
               >
                 Confirm cancel
               </button>
-              <button className="btn small" type="button" onClick={stopConfirming}>
+              <button className="btn small" type="button" disabled={busy} onClick={stopConfirming}>
                 Keep
               </button>
               </div>}
@@ -208,6 +216,7 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
           )}
         </div>
       )}
+      {failed && <SaveFailure />}
     </article>
   );
 }
