@@ -2,6 +2,12 @@
 
 ## December 22, 2026
 
+- #54 started at 1d2ce27. Unchanged fast 20261222T083958Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 queued an exchange after local removal and a giveaway after cancellation at observed sequence 7. PostgreSQL stored the obsolete exchange open at head 8.
+- The [swap regressions](scripts/check-returns.mjs) hold the account lock until sync queues its write. The browser now checks both applicable assignments before appending. Loss of the offered shift closes the form and focuses a warning. Choosing a recipient again focuses an invalid return selection.
+- The invalid saves queued nothing at head 7. After reassignment at 8, offline reload kept client sequence 1 and PostgreSQL recorded one outcome and one exchange at head 9. A removal still unseen at submission can leave an open offer. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gates and browser evidence belong in the PR and local handoff.
+
+## Earlier on December 22
+
 - #52 started at 82e45bb. Unchanged fast 20261222T080035Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 displayed a giveaway after Dee lost early. Enter queued early and PostgreSQL stored the open exchange. Both new cases queued the stale shift at observed sequence 7 before the fix.
 - The [return shift regressions](scripts/check-returns.mjs) exercise keyboard and form submission, recipient changes, focus, storage failure and retry. A lost selection requires an explicit choice. The browser checks the saved local assignment again under the account lock. Remote changes outside that snapshot remain possible.
 - Invalid attempts queued nothing. After offline reload, the replacement shift and the intentional giveaway each reconciled once at head 8 with one SQL outcome and one matching swap. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gate evidence belongs in the PR and local handoff.

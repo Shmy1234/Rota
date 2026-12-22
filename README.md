@@ -47,7 +47,7 @@ The [claim and offer checks](scripts/check-forms.mjs) hold the account lock whil
 
 If a selected **In return** shift disappears or you change recipients after selecting a shift, the form focuses the invalid field and announces the change. Choose another shift or explicitly choose **Nothing (give it away)** before sending. A new offer still starts as a giveaway.
 
-The [return shift checks](scripts/check-returns.mjs) also cover a sync write queued ahead of an offer. After acquiring the account lock, the browser checks the recipient's assignment in the saved local schedule before appending an exchange. This cannot detect a remote change that has yet to reach the device or a change after validation. An offer can still reach the server after the assignment changes. The server checks the exchange when it is accepted.
+If you lose the shift you are offering, the form closes and **My shifts** focuses a warning. Start a new offer from a confirmed shift. The [swap checks](scripts/check-returns.mjs) cover a sync write queued ahead of a save. Under the account lock, the browser checks that you still hold the offered shift in the latest saved schedule, even for a giveaway. For an exchange it also checks the recipient's return assignment. This cannot detect a remote change that has yet to reach the device or a change after validation. An offer can still reach the server after the assignment changes. The server checks the exchange when it is accepted.
 
 If the schedule cannot reopen after a successful write, choose **Retry** to read the existing queue. Check the schedule before entering the same change again.
 

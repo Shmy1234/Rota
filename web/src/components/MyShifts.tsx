@@ -1,18 +1,24 @@
 import { ActionSheet } from "./ActionSheet";
-import { returnShifts } from "../returnShifts";
+import { assignedShifts } from "../returnShifts";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { holders, nameOf, newId, shiftLabel, timeRange, dayLabel, instantMs } from "../format";
 
-function OfferSwap({ shiftId, label }: { shiftId: string; label: string }) {
+type OfferProps = {
+  shiftId: string;
+  label: string;
+  open: boolean;
+  setActive: (id: string | undefined) => void;
+};
+
+function OfferSwap({ shiftId, label, open, setActive }: OfferProps) {
   const { device } = useApp();
-  const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const offer = useLocalSave(device, `offer:${shiftId}`);
   const close = () => {
     if (offer.saving()) return;
-    setOpen(false);
+    setActive(undefined);
     requestAnimationFrame(() => trigger.current?.focus());
   };
 
@@ -25,7 +31,7 @@ function OfferSwap({ shiftId, label }: { shiftId: string; label: string }) {
         aria-haspopup="dialog"
         aria-label={`Offer swap for ${label}`}
         disabled={offer.busy}
-        onClick={() => { offer.clearFailure(); setOpen(true); }}
+        onClick={() => { offer.clearFailure(); setActive(shiftId); }}
       >
         Offer swap
       </button>
@@ -45,14 +51,14 @@ function SwapForm({ shiftId, offer, close }: SwapFormProps) {
   const select = useRef<HTMLSelectElement>(null);
   const shift = state.shifts[shiftId];
   const options = org.people.filter((p) => p.kind === "staff" && p.id !== me.id && p.roles.includes(shift.role));
-  const theirs = returnShifts(state, to);
+  const theirs = assignedShifts(state, to);
   if (counter && !theirs.some((a) => a.shiftId === counter)) setCounter(undefined);
 
   const { busy, failed, save } = offer;
   const lost = counter === undefined;
   useLayoutEffect(() => {
-    if (lost && !busy) select.current?.focus();
-  }, [lost, busy]);
+    if (lost && to && !busy) select.current?.focus();
+  }, [lost, to, busy]);
 
   const changeRecipient = (recipient: string) => {
     setTo(recipient);
@@ -137,7 +143,13 @@ export function MyShifts() {
   const { device, org, me } = useApp();
   const snap = useSnapshot(device);
   const state = snap.view.local;
-  const mine = state.assignments.filter((a) => a.personId === me.id).map((a) => a.shiftId);
+  const mine = assignedShifts(state, me.id).map((a) => a.shiftId);
+  const [active, setActive] = useState<string | null>();
+  const warning = useRef<HTMLParagraphElement>(null);
+  if (active && !mine.includes(active)) setActive(null);
+  useLayoutEffect(() => {
+    if (active === null) warning.current?.focus();
+  }, [active]);
   const claims = snap.view.pending.filter((p) => p.type === "claim_shift" && p.payload.personId === me.id).map((p) => String(p.payload.shiftId));
   const ids = [...new Set([...mine, ...claims])].filter((id) => state.shifts[id]).sort((a, b) => state.shifts[a].start.localeCompare(state.shifts[b].start));
   const minutes = mine.reduce((sum, id) => sum + (instantMs(state.shifts[id].end) - instantMs(state.shifts[id].start)) / 60000, 0);
@@ -154,6 +166,9 @@ export function MyShifts() {
         </div>
         <a className="btn primary" href="#/available">Available shifts</a>
       </div>
+      {active === null && <p ref={warning} tabIndex={-1} className="banner bad" role="alert">
+        The offered shift is no longer assigned to you. Choose another confirmed shift to make a new offer.
+      </p>}
       <div className="summary">
         <div className="row">
           <span><span className="mono">{hours.toFixed(1)} h</span> confirmed of <span className="mono">{maxHours} h</span> weekly limit</span>
@@ -194,7 +209,7 @@ export function MyShifts() {
                 {confirmed && (
                   <div className="row">
                     <Preferences id={id} label={label} />
-                    <OfferSwap shiftId={id} label={label} />
+                    <OfferSwap shiftId={id} label={label} open={active === id} setActive={setActive} />
                   </div>
                 )}
               </li>
