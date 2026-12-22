@@ -2,6 +2,13 @@
 
 ## December 21, 2026
 
+- #43 at fc0ba70 passed the unchanged fast gate (20261222T004229Z). Two real Chromium profiles queued the last slot offline. Reload failed with ERR_INTERNET_DISCONNECTED.
+- At 51ed4d9 the production shell and signed-in replica both reopened offline. In Chromium 161.0.8219.4 a post-commit HTTP 503 left Cal pending. Retrying in the same page recovered the confirmation. Dee received capacity_full. Both views agreed with the ledger, one assignment and head 2.
+- The [browser regression](scripts/check-offline.mjs) passed installability, seven-file cache inspection, request exclusions, sibling sign-out, account switch and a waiting update. See [clean setup](README.md). No OS installation, simulator or physical device evidence.
+- Implementation fast 20261222T010018Z and baseline each passed 230 Node and 5 Jest tests with zero skips or cancellations. Final revision evidence belongs in the PR and local handoff.
+
+## Earlier work
+
 - Issue #40 reproduced four incorrect successes at b585ae7. Both Python and Python with -S accepted an unknown mark followed by neutral and null followed by prefer. The unchanged fast baseline passed 219 Node and 5 Jest tests.
 - The solver validates each mark before storing it. Invalid rows in either order exit 2 with empty stdout and an invalid_problem error on stderr. The last valid mark still wins and neutral clears scoring.
 - All 14 focused tests passed. Every non-timing field matched the frozen cafe week, including both 56-slot schedules, objectives 26 and 10, and the infeasible shortage.
