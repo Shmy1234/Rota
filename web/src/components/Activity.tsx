@@ -25,19 +25,6 @@ export function Activity({ standalone = false }: { standalone?: boolean }) {
       {snap.error && (
         <p className="banner bad" role="alert">
           {snap.error}
-          {snap.needsReset && (
-            <>
-              {" "}
-              <button
-                className="btn small"
-                type="button"
-                aria-label="Reset local replica storage and reload"
-                onClick={() => { localStorage.clear(); location.reload(); }}
-              >
-                Reset this device
-              </button>
-            </>
-          )}
         </p>
       )}
       <section aria-labelledby="pending-heading">

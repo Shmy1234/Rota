@@ -1,6 +1,31 @@
 # Rota progress
 
+## December 22, 2026
+
+- #47 on PR #44 started at 3222da7. Unchanged fast 20261222T051323Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 saved a mixed history at cursor 3 and sent one claim to the replacement PostgreSQL ledger at sequence 4. A one-shot mapping quota error left an empty replica that blocked Retry and fresh login.
+- The [browser regressions](scripts/check-continuity.mjs) check each page boundary, including pulls with no pending work. The replacement received zero operation POSTs. The original ledger confirmed Cal once at sequence 3. Failed initialization now rolls back only the unchanged empty record while the mapping is absent. Retry and a sibling open recovered together.
+- The production build and 31 focused tests passed. All frozen non-timing fields matched the simulated cafe result. A matching cursor entry cannot prove earlier history or prevent replacement before POST. See [browser limits](README.md). Final gate evidence belongs in PR #44 and the local handoff.
+
 ## December 21, 2026
+
+- #46 on PR #44 started at fa47c91. Unchanged fast 20261222T034102Z passed 232 Node and 5 Jest tests. Chromium 161.0.8219.4 submitted a claim at cursor 2 to a replacement ledger at head 1. Changing rest from 600 to 605 minutes also let a claim through. A delayed login undid sibling sign-out. Malformed verdicts hid pending work or crashed rendering, a missing mapping stranded the original queue and denied storage left a blank page.
+- [Reconnect and session checks](scripts/check-recovery.mjs) exercise automatic and manual sync, both login completion orders and storage recovery. Every batch checks the live organization, head and last pulled entry. Refusal preserves the queue. Reopening requires the original mapping when its replica survives. A blocked browser can retry after storage access returns.
+- Browser checks use temporary profiles and disposable PostgreSQL. The server has no atomic ledger identity check. A replacement between validation and POST remains possible. The simulated cafe week matched every frozen non-timing field, including 56 slots, greedy 26, optimum and bound 10, and an infeasible shortage. Final evidence belongs in PR #44 and the local handoff.
+
+## Earlier on December 21
+
+- #45 on PR #44 started at c98af3c. The unchanged fast run 20261222T021804Z passed 230 Node and 5 Jest tests. In Chromium 161.0.8219.4 the last surviving tab erased Cal's queued claim. PostgreSQL stayed at head 1 with no assignment. Online Retry opened a mismatched workspace after offline refusal, and recovery lacked Sign out.
+- The [browser checks](scripts/check-tabs.mjs) now verify one confirmation at head 2 with the original client and sequence. A delayed pull overlapped two submissions. Both survived reload and confirmed at head 4. A live mapping change, offline reload and online Retry refused another actor's replica. Missing and malformed replicas offered sign-out without clearing other accounts.
+- Per-account Web Locks serialize appends. Each sync save checks the session and compares the durable snapshot under the lock. The browser requires Web Locks and local storage. Recovery preserves queued data when ownership is uncertain. No OS install, simulator or physical device evidence. Final gate summaries belong in the PR and local handoff.
+
+## Earlier on December 21
+
+- #43 at fc0ba70 passed the unchanged fast gate (20261222T004229Z). Two real Chromium profiles queued the last slot offline. Reload failed with ERR_INTERNET_DISCONNECTED.
+- At 51ed4d9 the production shell and signed-in replica both reopened offline. In Chromium 161.0.8219.4 a post-commit HTTP 503 left Cal pending. Retrying in the same page recovered the confirmation. Dee received capacity_full. Both views agreed with the ledger, one assignment and head 2.
+- The [browser regression](scripts/check-offline.mjs) passed installability, seven-file cache inspection, request exclusions, sibling sign-out, account switch and a waiting update. See [clean setup](README.md). No OS installation, simulator or physical device evidence.
+- Implementation fast 20261222T010018Z and baseline each passed 230 Node and 5 Jest tests with zero skips or cancellations. Final revision evidence belongs in the PR and local handoff.
+
+## Earlier work
 
 - Issue #40 reproduced four incorrect successes at b585ae7. Both Python and Python with -S accepted an unknown mark followed by neutral and null followed by prefer. The unchanged fast baseline passed 219 Node and 5 Jest tests.
 - The solver validates each mark before storing it. Invalid rows in either order exit 2 with empty stdout and an invalid_problem error on stderr. The last valid mark still wins and neutral clears scoring.
