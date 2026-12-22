@@ -1,6 +1,6 @@
 import { createReplica } from "@rota/sync";
 import type { Transport } from "@rota/sync";
-import { returnShifts, ReturnUnavailable } from "./returnShifts";
+import { assignedShifts, SwapShiftUnavailable } from "./returnShifts";
 import { newId } from "./format";
 import { fetchOrg } from "./api";
 import { initialReplica, matchesEntry, matchesOrg, parseReplica } from "./replicaData";
@@ -112,10 +112,14 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
     read: () => lock(async () => (await snapshot()).replica),
     submit: (op: Operation) => lock(async () => {
       const { replica } = await snapshot(true);
-      if (op.type === "propose_swap" && op.payload.counterShiftId !== null) {
-        const { toPersonId, counterShiftId } = op.payload;
-        const choices = returnShifts(replica.view().local, toPersonId);
-        if (!choices.some((a) => a.shiftId === counterShiftId)) throw new ReturnUnavailable();
+      if (op.type === "propose_swap") {
+        const { shiftId, toPersonId, counterShiftId } = op.payload;
+        const state = replica.view().local;
+        const assigned = (person: unknown, id: unknown) =>
+          assignedShifts(state, person).some((a) => a.shiftId === id);
+        if (!assigned(personId, shiftId) || (counterShiftId !== null && !assigned(toPersonId, counterShiftId))) {
+          throw new SwapShiftUnavailable();
+        }
       }
       return replica.submit(op);
     }),

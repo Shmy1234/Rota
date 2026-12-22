@@ -1,8 +1,8 @@
 import type { State } from "./types";
 
-export class ReturnUnavailable extends Error {}
+export class SwapShiftUnavailable extends Error {}
 
-export function returnShifts(state: State, recipient: unknown) {
+export function assignedShifts(state: State, person: unknown) {
   return state.assignments.filter(({ personId, shiftId }) =>
-    personId === recipient && state.shifts[shiftId] && !state.shifts[shiftId].cancelled);
+    personId === person && state.shifts[shiftId] && !state.shifts[shiftId].cancelled);
 }
