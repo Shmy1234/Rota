@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchOrg, rotate, revoke, ApiError } from "./api";
+import { rotate, revoke, ApiError } from "./api";
 import { Activity } from "./components/Activity";
 import { SkipLink } from "./components/SkipLink";
 import { Availability } from "./components/Availability";
@@ -15,7 +15,8 @@ import { SyncBadge } from "./components/SyncBadge";
 import { Ctx } from "./context";
 import { Device, localStore } from "./device";
 import { newId } from "./format";
-import type { Org, Session } from "./types";
+import { useOrganization } from "./useOrganization";
+import type { Session } from "./types";
 
 function readSession(): Session | undefined {
   const raw = localStorage.getItem("rota:session");
@@ -56,14 +57,13 @@ function Header({ nav, controls }: { nav?: React.ReactNode; controls?: React.Rea
 export function App() {
   const route = useRoute();
   const [session, setSession] = useState(readSession);
-  const [org, setOrg] = useState<Org | undefined>();
+  const { org, failed, retry } = useOrganization(session?.personId);
   const [orgError, setOrgError] = useState(false);
   const [device, setDevice] = useState<Device | undefined>();
-  const loadOrg = () => { setOrgError(false); fetchOrg().then(setOrg).catch(() => setOrgError(true)); };
-  useEffect(loadOrg, []);
 
   useEffect(() => {
     if (!session || !org) return undefined;
+    setOrgError(false);
     let opened: Device | undefined;
     let cancelled = false;
     const key = `rota:client:${session.personId}`;
@@ -71,7 +71,7 @@ export function App() {
     localStorage.setItem(key, clientId);
     Device.open({ token: session.token, personId: session.personId, org, clientId, store: localStore(`rota:replica:${clientId}`) })
       .then((created) => { if (cancelled) created.close(); else { opened = created; setDevice(created); void created.sync(); } })
-      .catch(() => setOrgError(true));
+      .catch(() => { if (!cancelled) setOrgError(true); });
     return () => { cancelled = true; opened?.close(); setDevice(undefined); };
   }, [session, org]);
 
@@ -107,9 +107,17 @@ export function App() {
     let timer = window.setTimeout(attempt, Math.max(0, Date.parse(session.expiresAt) - Date.now() - 60000));
     return () => { closed = true; window.clearTimeout(timer); };
   }, [session]);
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key === "rota:session" || event.key === null) setSession(readSession());
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+
   const ctx = useMemo(() => {
     const me = org?.people.find((p) => p.id === session?.personId);
-    return org && device && me && session ? { org, device, me, token: session.token } : undefined;
+    return org && device && me && session && device.personId === session.personId ? { org, device, me, token: session.token } : undefined;
   }, [org, device, session]);
 
   if (route === "demo" || route === "results") {
@@ -130,7 +138,8 @@ export function App() {
       </>
     );
   }
-  if (orgError) {
+  if (!session) return <Login onLogin={signIn} />;
+  if (failed || orgError) {
     return (
       <>
         <Header />
@@ -138,13 +147,12 @@ export function App() {
           <div className="empty">
             <h1>Cannot reach the server</h1>
             <p className="banner bad" role="alert">Start the demo with npm run demo, then retry.</p>
-            <button className="btn" type="button" onClick={loadOrg}>Retry</button>
+            <button className="btn" type="button" onClick={() => { setOrgError(false); retry(); }}>Retry</button>
           </div>
         </main>
       </>
     );
   }
-  if (!session) return <Login onLogin={signIn} />;
   if (!ctx) {
     return (
       <>

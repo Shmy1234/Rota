@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, login } from "../api";
-import { demoAccounts } from "../fixtureAccounts";
+import type { DemoAccount } from "../fixtureAccounts";
 import type { Session } from "../types";
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
@@ -10,6 +10,10 @@ type Props = {
 };
 
 export function Login({ onLogin }: Props) {
+  const [demoAccounts, setAccounts] = useState<DemoAccount[]>([]);
+  useEffect(() => {
+    void import("../fixtureAccounts").then((module) => setAccounts(module.demoAccounts)).catch(() => setAccounts([]));
+  }, []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +57,7 @@ export function Login({ onLogin }: Props) {
             <p className="lede">View your schedule and claim or swap shifts offline. Claims stay pending until the server responds.</p>
           </div>
           <div className="login-forms">
-            <section className="panel" aria-labelledby="quick">
+            {demoAccounts.length > 0 && <section className="panel" aria-labelledby="quick">
           <h2 id="quick">Try a demo account</h2>
           <p className="muted">Demo cafe accounts with fixture passwords for local testing.</p>
           <div className="accounts">
@@ -71,7 +75,7 @@ export function Login({ onLogin }: Props) {
               </button>
             ))}
           </div>
-        </section>
+        </section>}
         <form
           className="panel"
           aria-labelledby="manual-signin"

@@ -1,7 +1,6 @@
 import { createReplica, httpTransport, memoryReplicaStore } from "@rota/sync";
 import type { Replica, Transport } from "@rota/sync";
 import { fetchOrg, login } from "./api";
-import { demoAccounts } from "./fixtureAccounts";
 import { DAY_MS, dateOf, instantMs, mondayOf, nameOf, newId } from "./format";
 import type { Org, Shift, State } from "./types";
 
@@ -12,6 +11,7 @@ type Phone = { replica: Replica; transport: Transport; claim?: number };
 export type Scene = { phones: Record<PhoneId, Phone>; org: Org; shiftId: string; shift: Shift };
 
 async function open(personId: string, org: Org, signal: AbortSignal): Promise<Phone> {
+  const { demoAccounts } = await import("./fixtureAccounts");
   const account = demoAccounts.find((candidate) => candidate.id === personId);
   if (!account) throw new Error("Demo account is missing");
   const session = await login(account.username, account.password, signal);
