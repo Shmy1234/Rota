@@ -1,0 +1,564 @@
+{
+  "seed": 3,
+  "people": 25,
+  "shifts": 42,
+  "slots": 56,
+  "fixed": 3,
+  "node": "v26.13.1",
+  "greedy": {
+    "metrics": {
+      "undesirableSpread": 2,
+      "undesirableCounts": {
+        "q01": 0,
+        "q02": 0,
+        "q03": 1,
+        "q04": 0,
+        "q05": 0,
+        "q06": 1,
+        "q07": 0,
+        "q08": 0,
+        "q09": 0,
+        "q10": 0,
+        "q11": 1,
+        "q12": 1,
+        "q13": 0,
+        "q14": 0,
+        "q15": 0,
+        "q16": 0,
+        "q17": 0,
+        "q18": 0,
+        "q19": 0,
+        "q20": 0,
+        "q21": 0,
+        "q22": 2,
+        "q23": 0,
+        "q24": 0,
+        "q25": 1
+      },
+      "preferSatisfied": 0,
+      "preferTotal": 12,
+      "avoidViolated": 2,
+      "avoidTotal": 14
+    },
+    "objective": 26,
+    "greedyMs": 3.4494000000000113,
+    "assignments": [
+      {
+        "shiftId": "2030-01-07-open",
+        "personId": "q08"
+      },
+      {
+        "shiftId": "2030-01-07-bar-am",
+        "personId": "q25"
+      },
+      {
+        "shiftId": "2030-01-07-bar-am",
+        "personId": "q20"
+      },
+      {
+        "personId": "q05",
+        "shiftId": "2030-01-09-bar-pm"
+      },
+      {
+        "personId": "q11",
+        "shiftId": "2030-01-09-bar-pm"
+      },
+      {
+        "personId": "q02",
+        "shiftId": "2030-01-09-cash-pm"
+      },
+      {
+        "personId": "q03",
+        "shiftId": "2030-01-09-close"
+      },
+      {
+        "personId": "q06",
+        "shiftId": "2030-01-12-bar-am"
+      },
+      {
+        "personId": "q09",
+        "shiftId": "2030-01-12-bar-am"
+      },
+      {
+        "personId": "q07",
+        "shiftId": "2030-01-07-bar-pm"
+      },
+      {
+        "personId": "q16",
+        "shiftId": "2030-01-07-bar-pm"
+      },
+      {
+        "personId": "q22",
+        "shiftId": "2030-01-07-close"
+      },
+      {
+        "personId": "q12",
+        "shiftId": "2030-01-08-bar-am"
+      },
+      {
+        "personId": "q05",
+        "shiftId": "2030-01-08-bar-am"
+      },
+      {
+        "personId": "q09",
+        "shiftId": "2030-01-10-bar-am"
+      },
+      {
+        "personId": "q11",
+        "shiftId": "2030-01-10-bar-am"
+      },
+      {
+        "personId": "q03",
+        "shiftId": "2030-01-10-bar-pm"
+      },
+      {
+        "personId": "q06",
+        "shiftId": "2030-01-10-bar-pm"
+      },
+      {
+        "personId": "q07",
+        "shiftId": "2030-01-11-bar-pm"
+      },
+      {
+        "personId": "q20",
+        "shiftId": "2030-01-11-bar-pm"
+      },
+      {
+        "personId": "q25",
+        "shiftId": "2030-01-11-close"
+      },
+      {
+        "personId": "q22",
+        "shiftId": "2030-01-12-bar-pm"
+      },
+      {
+        "personId": "q03",
+        "shiftId": "2030-01-12-bar-pm"
+      },
+      {
+        "personId": "q12",
+        "shiftId": "2030-01-13-bar-pm"
+      },
+      {
+        "personId": "q16",
+        "shiftId": "2030-01-13-bar-pm"
+      },
+      {
+        "personId": "q06",
+        "shiftId": "2030-01-13-close"
+      },
+      {
+        "personId": "q01",
+        "shiftId": "2030-01-08-open"
+      },
+      {
+        "personId": "q07",
+        "shiftId": "2030-01-08-bar-pm"
+      },
+      {
+        "personId": "q09",
+        "shiftId": "2030-01-08-bar-pm"
+      },
+      {
+        "personId": "q16",
+        "shiftId": "2030-01-09-bar-am"
+      },
+      {
+        "personId": "q20",
+        "shiftId": "2030-01-09-bar-am"
+      },
+      {
+        "personId": "q10",
+        "shiftId": "2030-01-09-cash-am"
+      },
+      {
+        "personId": "q15",
+        "shiftId": "2030-01-10-open"
+      },
+      {
+        "personId": "q17",
+        "shiftId": "2030-01-12-open"
+      },
+      {
+        "personId": "q19",
+        "shiftId": "2030-01-13-open"
+      },
+      {
+        "personId": "q05",
+        "shiftId": "2030-01-13-bar-am"
+      },
+      {
+        "personId": "q25",
+        "shiftId": "2030-01-13-bar-am"
+      },
+      {
+        "personId": "q15",
+        "shiftId": "2030-01-09-open"
+      },
+      {
+        "personId": "q12",
+        "shiftId": "2030-01-10-close"
+      },
+      {
+        "personId": "q11",
+        "shiftId": "2030-01-11-bar-am"
+      },
+      {
+        "personId": "q06",
+        "shiftId": "2030-01-11-bar-am"
+      },
+      {
+        "personId": "q11",
+        "shiftId": "2030-01-12-close"
+      },
+      {
+        "personId": "q13",
+        "shiftId": "2030-01-13-cash-pm"
+      },
+      {
+        "personId": "q04",
+        "shiftId": "2030-01-07-cash-am"
+      },
+      {
+        "personId": "q18",
+        "shiftId": "2030-01-07-cash-pm"
+      },
+      {
+        "personId": "q14",
+        "shiftId": "2030-01-08-cash-am"
+      },
+      {
+        "personId": "q04",
+        "shiftId": "2030-01-08-cash-pm"
+      },
+      {
+        "personId": "q22",
+        "shiftId": "2030-01-08-close"
+      },
+      {
+        "personId": "q02",
+        "shiftId": "2030-01-10-cash-am"
+      },
+      {
+        "personId": "q01",
+        "shiftId": "2030-01-10-cash-pm"
+      },
+      {
+        "personId": "q08",
+        "shiftId": "2030-01-11-cash-pm"
+      },
+      {
+        "personId": "q10",
+        "shiftId": "2030-01-12-cash-am"
+      },
+      {
+        "personId": "q23",
+        "shiftId": "2030-01-13-cash-am"
+      },
+      {
+        "personId": "q24",
+        "shiftId": "2030-01-11-open"
+      },
+      {
+        "personId": "q17",
+        "shiftId": "2030-01-11-cash-am"
+      },
+      {
+        "personId": "q13",
+        "shiftId": "2030-01-12-cash-pm"
+      }
+    ]
+  },
+  "independent": {
+    "slots": 7,
+    "candidates": 11,
+    "minSpread": 1,
+    "forcedAvoids": 1,
+    "possiblePrefers": 3,
+    "lowerBound": 10
+  },
+  "optimized": {
+    "version": 1,
+    "status": "optimal",
+    "metrics": {
+      "undesirableSpread": 1,
+      "undesirableCounts": {
+        "q01": 0,
+        "q02": 0,
+        "q03": 1,
+        "q04": 0,
+        "q05": 1,
+        "q06": 1,
+        "q07": 1,
+        "q08": 0,
+        "q09": 0,
+        "q10": 0,
+        "q11": 0,
+        "q12": 1,
+        "q13": 0,
+        "q14": 0,
+        "q15": 0,
+        "q16": 1,
+        "q17": 0,
+        "q18": 0,
+        "q19": 0,
+        "q20": 1,
+        "q21": 0,
+        "q22": 0,
+        "q23": 0,
+        "q24": 0,
+        "q25": 0
+      },
+      "preferSatisfied": 3,
+      "preferTotal": 12,
+      "avoidViolated": 1,
+      "avoidTotal": 14
+    },
+    "assignments": [
+      {
+        "shiftId": "2030-01-07-bar-am",
+        "personId": "q20"
+      },
+      {
+        "shiftId": "2030-01-07-bar-am",
+        "personId": "q25"
+      },
+      {
+        "shiftId": "2030-01-07-bar-pm",
+        "personId": "q07"
+      },
+      {
+        "shiftId": "2030-01-07-bar-pm",
+        "personId": "q11"
+      },
+      {
+        "shiftId": "2030-01-07-cash-am",
+        "personId": "q09"
+      },
+      {
+        "shiftId": "2030-01-07-cash-pm",
+        "personId": "q04"
+      },
+      {
+        "shiftId": "2030-01-07-close",
+        "personId": "q05"
+      },
+      {
+        "shiftId": "2030-01-07-open",
+        "personId": "q08"
+      },
+      {
+        "shiftId": "2030-01-08-bar-am",
+        "personId": "q09"
+      },
+      {
+        "shiftId": "2030-01-08-bar-am",
+        "personId": "q16"
+      },
+      {
+        "shiftId": "2030-01-08-bar-pm",
+        "personId": "q06"
+      },
+      {
+        "shiftId": "2030-01-08-bar-pm",
+        "personId": "q22"
+      },
+      {
+        "shiftId": "2030-01-08-cash-am",
+        "personId": "q04"
+      },
+      {
+        "shiftId": "2030-01-08-cash-pm",
+        "personId": "q01"
+      },
+      {
+        "shiftId": "2030-01-08-close",
+        "personId": "q12"
+      },
+      {
+        "shiftId": "2030-01-08-open",
+        "personId": "q21"
+      },
+      {
+        "shiftId": "2030-01-09-bar-am",
+        "personId": "q07"
+      },
+      {
+        "shiftId": "2030-01-09-bar-am",
+        "personId": "q11"
+      },
+      {
+        "shiftId": "2030-01-09-bar-pm",
+        "personId": "q05"
+      },
+      {
+        "shiftId": "2030-01-09-bar-pm",
+        "personId": "q20"
+      },
+      {
+        "shiftId": "2030-01-09-cash-am",
+        "personId": "q10"
+      },
+      {
+        "shiftId": "2030-01-09-cash-pm",
+        "personId": "q02"
+      },
+      {
+        "shiftId": "2030-01-09-close",
+        "personId": "q03"
+      },
+      {
+        "shiftId": "2030-01-09-open",
+        "personId": "q15"
+      },
+      {
+        "shiftId": "2030-01-10-bar-am",
+        "personId": "q05"
+      },
+      {
+        "shiftId": "2030-01-10-bar-am",
+        "personId": "q11"
+      },
+      {
+        "shiftId": "2030-01-10-bar-pm",
+        "personId": "q03"
+      },
+      {
+        "shiftId": "2030-01-10-bar-pm",
+        "personId": "q16"
+      },
+      {
+        "shiftId": "2030-01-10-cash-am",
+        "personId": "q04"
+      },
+      {
+        "shiftId": "2030-01-10-cash-pm",
+        "personId": "q18"
+      },
+      {
+        "shiftId": "2030-01-10-close",
+        "personId": "q06"
+      },
+      {
+        "shiftId": "2030-01-10-open",
+        "personId": "q24"
+      },
+      {
+        "shiftId": "2030-01-11-bar-am",
+        "personId": "q09"
+      },
+      {
+        "shiftId": "2030-01-11-bar-am",
+        "personId": "q12"
+      },
+      {
+        "shiftId": "2030-01-11-bar-pm",
+        "personId": "q20"
+      },
+      {
+        "shiftId": "2030-01-11-bar-pm",
+        "personId": "q25"
+      },
+      {
+        "shiftId": "2030-01-11-cash-am",
+        "personId": "q23"
+      },
+      {
+        "shiftId": "2030-01-11-cash-pm",
+        "personId": "q18"
+      },
+      {
+        "shiftId": "2030-01-11-close",
+        "personId": "q07"
+      },
+      {
+        "shiftId": "2030-01-11-open",
+        "personId": "q24"
+      },
+      {
+        "shiftId": "2030-01-12-bar-am",
+        "personId": "q06"
+      },
+      {
+        "shiftId": "2030-01-12-bar-am",
+        "personId": "q22"
+      },
+      {
+        "shiftId": "2030-01-12-bar-pm",
+        "personId": "q03"
+      },
+      {
+        "shiftId": "2030-01-12-bar-pm",
+        "personId": "q11"
+      },
+      {
+        "shiftId": "2030-01-12-cash-am",
+        "personId": "q09"
+      },
+      {
+        "shiftId": "2030-01-12-cash-pm",
+        "personId": "q17"
+      },
+      {
+        "shiftId": "2030-01-12-close",
+        "personId": "q20"
+      },
+      {
+        "shiftId": "2030-01-12-open",
+        "personId": "q24"
+      },
+      {
+        "shiftId": "2030-01-13-bar-am",
+        "personId": "q06"
+      },
+      {
+        "shiftId": "2030-01-13-bar-am",
+        "personId": "q25"
+      },
+      {
+        "shiftId": "2030-01-13-bar-pm",
+        "personId": "q05"
+      },
+      {
+        "shiftId": "2030-01-13-bar-pm",
+        "personId": "q12"
+      },
+      {
+        "shiftId": "2030-01-13-cash-am",
+        "personId": "q04"
+      },
+      {
+        "shiftId": "2030-01-13-cash-pm",
+        "personId": "q08"
+      },
+      {
+        "shiftId": "2030-01-13-close",
+        "personId": "q16"
+      },
+      {
+        "shiftId": "2030-01-13-open",
+        "personId": "q19"
+      }
+    ],
+    "python": "3.11.9",
+    "platform": "Windows",
+    "ortools": "9.15.6755",
+    "workers": 1,
+    "solveMs": 60.5217,
+    "objective": 10,
+    "lowerBound": 10,
+    "processMs": 3051.6738
+  },
+  "shortage": {
+    "shiftId": "2030-01-08-bar-am",
+    "capacity": 2,
+    "available": 1,
+    "status": "infeasible",
+    "python": "3.11.9",
+    "platform": "Windows",
+    "ortools": "9.15.6755",
+    "workers": 1,
+    "solveMs": 3.0743000000000005,
+    "processMs": 4176.3302
+  }
+}

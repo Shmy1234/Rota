@@ -33,7 +33,13 @@ class Problem:
         self.people = indexed(data["people"])
         self.shifts = indexed(data["shifts"])
         self.fixed = set(map(key, data["fixed"]))
-        self.pref = {key(r): r["preference"] for r in data["preferences"]}
+        preferences = {}
+        for row in data["preferences"]:
+            mark = row["preference"]
+            if mark not in ("prefer", "avoid", "neutral"):
+                raise ValueError
+            preferences[key(row)] = mark
+        self.pref = {k: v for k, v in preferences.items() if v != "neutral"}
         self.times = {s: interval(row) for s, row in self.shifts.items()}
         zone = timezone.utc if data["timezone"] == "UTC" else ZoneInfo(data["timezone"])
         self.week = {s: a.astimezone(zone).isocalendar()[:2] for s, (a, b) in self.times.items()}
@@ -69,7 +75,7 @@ class Problem:
                     assignments=[dict(shiftId=s, personId=p) for s, p in sorted(chosen)])
 
 
-def optimize(q, cp):
+def optimize(q, cp, solver):
     model = cp.CpModel()
     x = {k: model.new_bool_var("") for k in sorted(q.allowed)}
     for k in sorted(q.fixed):
@@ -92,7 +98,6 @@ def optimize(q, cp):
     model.add_min_equality(low, late or [0])
     model.minimize(10*(high-low) + sum({"prefer": -1, "avoid": 3}[v]*x.get(k, 0)
                                        for k, v in q.pref.items()))
-    solver = cp.CpSolver()
     solver.parameters.num_search_workers = 1
     solver.parameters.random_seed = q.seed
     solver.parameters.max_time_in_seconds = q.limit
@@ -156,7 +161,7 @@ def solve(q):
         from ortools.sat.python import cp_model
     except (ImportError, OSError):
         return fallback(q)
-    return optimize(q, cp_model)
+    return optimize(q, cp_model, cp_model.CpSolver())
 
 
 if __name__ == "__main__":

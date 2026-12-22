@@ -1,14 +1,19 @@
 # Rota progress
 
-## Current state, 13 December 2026
+## December 21, 2026
 
-- Built the Next.js 16 redesign in `site/` on branch `redesign/site`: sunrise scenery, brand assets, Better Auth with one-click guest demo, Drizzle/Postgres schema and migrations, Drive-like library with folders/views/undo, Schedule/Shifts/Availability/Offline sync pages backed by 15 real seeded runs, and a cited domain copilot with daily caps.
-- Redesigned the Expo mobile app in `app/` to match `site/`'s sunrise light and dark palettes and added a Better Auth sign-in helper while keeping all 16 existing Expo tests green.
-- Local gate passed: ESLint, TypeScript strict, 27 Vitest unit tests, production build, Playwright E2E + axe (0 serious/critical across all routes), Lighthouse 100 performance / 100 accessibility on `/`, and `./verify --fast`.
-- Addressed all 6 findings from the Sol 6.1 review on draft PR #35.
-- 11 acceptance tests remain pending by owner choice.
-- Device testing on Android and iOS happens later with the owner through Expo Go.
+- Issue #40 reproduced four incorrect successes at b585ae7. Both Python and Python with -S accepted an unknown mark followed by neutral and null followed by prefer. The unchanged fast baseline passed 219 Node and 5 Jest tests.
+- The solver validates each mark before storing it. Invalid rows in either order exit 2 with empty stdout and an invalid_problem error on stderr. The last valid mark still wins and neutral clears scoring.
+- All 14 focused tests passed. Every non-timing field matched the frozen cafe week, including both 56-slot schedules, objectives 26 and 10, and the infeasible shortage.
 
-## Next
+- Issue #42 reproduced a 10-second cancellation on Windows and Ubuntu 24.04 with Node 26.13.1. The unchanged Windows fast run passed 217 Node and 5 Jest tests. A chunked POST left open one byte past 3 MiB exposed the missing bytes when the five-second timer was frozen.
+- Fastify reads the entire chunk that crosses 1 MiB. The server now counts its excess toward the 2 MiB discard budget. All six upload tests passed on both systems, including completion at exactly 3 MiB, closure one byte over and a successful follow-up request. The isolated Windows PostgreSQL refusal and recovery case passed. Fresh hosted CI and review remain pending.
 
-- Await owner batch review of copy and screenshots on draft PR #35, then merge and release v0.2.0.
+- Issue #41 fixes an intermittent connection reset when Fastify rejects a declared oversized body before the upload finishes. A split 1.1 MB POST reproduced the reset at 96c17cf even though the unchanged fast run passed 213 Node and 5 Jest tests.
+- The 1 MiB parser limit and 500-operation limit remain unchanged. The server discards up to 2 MiB after rejection for at most five seconds. Excessive lengths, exhausted budgets and stalls close the connection. Aborts release the timer and listeners.
+- Four HTTP regressions passed, including chunked delivery and cancellation. The original malformed and oversized batch case passed on isolated PostgreSQL. All four refusals left the ledger head at zero and the next valid write advanced it to one.
+
+- Issue #38 adds a [reproducible cafe benchmark](docs/cafe-week.md) using the existing optimizer. Greedy scored 26 and CP-SAT reached the independent lower bound of 10. Both filled all 56 slots. CP-SAT also proved a two-person shift with one available worker infeasible.
+- The optimizer and fallback now handle neutral and invalid preference marks consistently. The external result schema is unchanged.
+- After installing missing local dependencies, the unchanged baseline passed 210 Node tests and 5 Jest tests. The integration runner enables pending acceptance cases. No skips or expected failures were reported.
+- Review the benchmark evidence and regression tests before merge. Device testing remains separate.
