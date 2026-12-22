@@ -5,7 +5,10 @@ import { saved } from "./check-tabs.mjs";
 
 const button = (page, name) => page.getByRole("button", { name });
 
-async function setup(context, url, ledger, signIn) {
+const removeReturn = { type: "unassign", payload: { personId: "p04", shiftId: "early" } };
+const removeOffer = { type: "unassign", payload: { personId: "p03", shiftId: "last" } };
+
+async function setup(context, url, ledger, signIn, change = removeReturn) {
   await seedOffers(ledger, 0);
   const { payload } = (await ledger.read(0, 1)).entries[0];
   const day = payload.start.slice(0, 10);
@@ -25,7 +28,7 @@ async function setup(context, url, ledger, signIn) {
   const counter = page.getByLabel("In return");
   await counter.selectOption("early");
   await ledger.submit("m01", "remove", [{
-    type: "unassign", payload: { personId: "p04", shiftId: "early" },
+    ...change,
     clientSeq: 1, observedSeq: 6, hlc: { wallMs: Date.now(), counter: 0 },
   }]);
   return { page, errors, counter, send: button(page, "Send offer") };
@@ -80,14 +83,17 @@ export async function replaceReturn([context], url, ledger, signIn, { cluster })
   await counter.selectOption("next");
   await recipient.selectOption("p05");
   await assertBlocked(form);
+  await recipient.focus();
+  await recipient.selectOption("");
+  assert.ok(await counter.isDisabled());
   await recipient.selectOption("p04");
+  assert.ok(await counter.evaluate((node) => node === document.activeElement));
   await assertBlocked(form);
   await finish(form, ledger, cluster.url(replaceReturn.name), "next");
 }
 
-export async function delayedReturn([context], url, ledger, signIn, { cluster }) {
-  const form = await setup(context, url, ledger, signIn);
-  const { page, send } = form;
+async function saveBehindPull({ page, send }) {
+  const context = page.context();
   await page.route("**/v1/ops?**", async (route) => {
     const response = await route.fetch();
     await holdWrites(page);
@@ -106,8 +112,79 @@ export async function delayedReturn([context], url, ledger, signIn, { cluster })
   await send.press("Enter");
   await button(page, /Saving/).waitFor();
   await release(page);
+}
+
+export async function delayedReturn([context], url, ledger, signIn, { cluster }) {
+  const form = await setup(context, url, ledger, signIn);
+  const { page } = form;
+  await saveBehindPull(form);
   await button(page, /Saving/).waitFor({ state: "hidden" });
   assert.deepEqual((await saved(page)).ops, []);
   await assertBlocked(form);
   await finish(form, ledger, cluster.url(delayedReturn.name), null);
+}
+
+async function checkLostOffer(form, ledger) {
+  const { page, errors } = form;
+  await page.getByText("No shifts yet").waitFor();
+  const replica = await saved(page);
+  assert.equal(replica.cursor, 7);
+  assert.deepEqual(replica.ops, []);
+  assert.equal((await ledger.read(0, 10)).head, 7);
+  assert.deepEqual(Object.keys((await ledger.state()).swaps), []);
+  const alert = page.getByRole("alert").filter({ hasText: /offered shift/i });
+  await alert.waitFor();
+  assert.ok(await alert.evaluate((node) => node === document.activeElement));
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  assert.deepEqual(errors, []);
+}
+
+export async function lostExchange([context], url, ledger, signIn, { cluster }) {
+  const form = await setup(context, url, ledger, signIn, removeOffer);
+  const { page } = form;
+  await saveBehindPull(form);
+  await checkLostOffer(form, ledger);
+  await ledger.submit("m01", "restore", [{
+    type: "assign", payload: removeOffer.payload,
+    clientSeq: 1, observedSeq: 7, hlc: { wallMs: Date.now(), counter: 0 },
+  }]);
+  await context.setOffline(false);
+  await button(page, /Offer swap for/).click();
+  await context.setOffline(true);
+  await page.getByLabel("Offer to").selectOption("p04");
+  await form.counter.selectOption("early");
+  await form.send.click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  const { clientId, ops } = await saved(page);
+  assert.equal(ops[0].clientSeq, 1);
+  assert.equal(ops[0].observedSeq, 8);
+  const { swapId } = await reconcile(page, ledger, "propose_swap", 8, "accepted");
+  await checkProjection(cluster.url(lostExchange.name), clientId,
+    "SELECT id, from_person_id, shift_id, to_person_id, counter_shift_id FROM rota_swaps",
+    { id: swapId, from_person_id: "p03", shift_id: "last", to_person_id: "p04", counter_shift_id: "early" });
+  assert.deepEqual(form.errors, []);
+  console.log("Restored assignment, one SQL outcome and exchange at head 9", ops[0].payload);
+}
+
+export async function lostGiveaway([context], url, ledger, signIn) {
+  const form = await setup(context, url, ledger, signIn, { type: "cancel_shift", payload: { shiftId: "last" } });
+  await form.counter.selectOption("");
+  await saveBehindPull(form);
+  await checkLostOffer(form, ledger);
+}
+
+export async function lostDraft([context], url, ledger, signIn) {
+  const form = await setup(context, url, ledger, signIn, removeOffer);
+  await context.setOffline(false);
+  await checkLostOffer(form, ledger);
+}
+
+export async function unseenRemoval([context], url, ledger, signIn) {
+  const form = await setup(context, url, ledger, signIn, removeOffer);
+  await form.send.click();
+  await form.page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await saved(form.page)).ops[0].observedSeq, 6);
+  const { swapId } = await reconcile(form.page, ledger, "propose_swap", 7, "accepted");
+  assert.equal((await ledger.state()).swaps[swapId].status, "open");
+  assert.deepEqual(form.errors, []);
 }

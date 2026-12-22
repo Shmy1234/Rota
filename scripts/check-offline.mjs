@@ -1,4 +1,4 @@
-import { replaceReturn, delayedReturn } from "./check-returns.mjs";
+import { replaceReturn, delayedReturn, lostExchange, lostGiveaway, lostDraft, unseenRemoval } from "./check-returns.mjs";
 import { pendingClaim, pendingOffer, independentForms, switchClaimant } from "./check-forms.mjs";
 import { afterSave, incomingSwaps, localSave, managerEdits, signOutPending, staffEdits } from "./check-saves.mjs";
 import { changedReplica, divergentPull, mappingFailure, pagination, receiptGap } from "./check-continuity.mjs";
@@ -271,7 +271,7 @@ async function scenario(cluster, check, count) {
 const cluster = await startCluster();
 if (!cluster) throw Error("Set PG_BIN to the PostgreSQL bin directory");
 try {
-  const returns = [replaceReturn, delayedReturn];
+  const returns = [replaceReturn, delayedReturn, lostExchange, lostGiveaway, lostDraft, unseenRemoval];
   const forms = [pendingClaim, pendingOffer, independentForms, switchClaimant];
   const saves = [localSave, managerEdits, staffEdits, incomingSwaps, afterSave, signOutPending];
   const continuity = [divergentPull, mappingFailure, changedReplica, pagination, receiptGap];
