@@ -6,7 +6,7 @@ import { saved } from "./check-tabs.mjs";
 const pg = createRequire(new URL("../server/postgres/package.json", import.meta.url))("pg");
 const button = (page, name) => page.getByRole("button", { name });
 
-async function release(page) {
+export async function release(page) {
   await page.evaluate(async () => {
     window.releaseWrite();
     await navigator.locks.request("rota:client:p03", () => {});
@@ -61,7 +61,7 @@ async function reconnect(page) {
   });
 }
 
-async function reconcile(page, ledger, type, initialHead, verdict) {
+export async function reconcile(page, ledger, type, initialHead, verdict) {
   const queued = await saved(page);
   assert.deepEqual(queued.ops.map((op) => op.type), [type]);
   assert.equal(queued.ops[0].status, "pending");
@@ -87,7 +87,7 @@ async function reconcile(page, ledger, type, initialHead, verdict) {
   return entries[0].payload;
 }
 
-async function checkProjection(connectionString, clientId, query, expected) {
+export async function checkProjection(connectionString, clientId, query, expected) {
   const client = new pg.Client({ connectionString });
   await client.connect();
   try {

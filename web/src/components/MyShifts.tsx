@@ -1,5 +1,6 @@
 import { ActionSheet } from "./ActionSheet";
-import { useRef, useState } from "react";
+import { returnShifts } from "../returnShifts";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { holders, nameOf, newId, shiftLabel, timeRange, dayLabel, instantMs } from "../format";
@@ -39,15 +40,29 @@ function SwapForm({ shiftId, offer, close }: SwapFormProps) {
   const { device, org, me } = useApp();
   const state = useSnapshot(device).view.local;
   const [to, setTo] = useState("");
-  const [counter, setCounter] = useState("");
+  const [counter, setCounter] = useState<string | undefined>("");
+  const warning = useId();
+  const select = useRef<HTMLSelectElement>(null);
   const shift = state.shifts[shiftId];
   const options = org.people.filter((p) => p.kind === "staff" && p.id !== me.id && p.roles.includes(shift.role));
-  const theirs = state.assignments.filter((a) => a.personId === to && state.shifts[a.shiftId]);
+  const theirs = returnShifts(state, to);
+  if (counter && !theirs.some((a) => a.shiftId === counter)) setCounter(undefined);
 
   const { busy, failed, save } = offer;
+  const lost = counter === undefined;
+  useLayoutEffect(() => {
+    if (lost && !busy) select.current?.focus();
+  }, [lost, busy]);
+
+  const changeRecipient = (recipient: string) => {
+    setTo(recipient);
+    if (counter) setCounter(undefined);
+    offer.clearFailure();
+  };
+
   const send = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!to) return;
+    if (!to || lost) return;
     void save({
       type: "propose_swap",
       payload: { swapId: newId("swap"), shiftId, toPersonId: to, counterShiftId: counter || null },
@@ -65,22 +80,28 @@ function SwapForm({ shiftId, offer, close }: SwapFormProps) {
     >
       <label>
         Offer to
-        <select value={to} onChange={(e) => { setTo(e.target.value); setCounter(""); }} required disabled={busy}>
+        <select value={to} onChange={(e) => changeRecipient(e.target.value)} required disabled={busy}>
           <option value="">Choose…</option>
           {options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
       <label>
         In return
-        <select value={counter} onChange={(e) => setCounter(e.target.value)} disabled={!to || busy}>
+        <select ref={select} value={counter ?? "#choose"} disabled={!to || busy}
+          aria-invalid={lost} aria-describedby={lost ? warning : undefined}
+          onChange={(e) => { setCounter(e.target.value); offer.clearFailure(); }}>
+          {lost && <option disabled value="#choose">Choose what to receive</option>}
           <option value="">Nothing (give it away)</option>
           {theirs.map((a) => <option key={a.shiftId} value={a.shiftId}>{shiftLabel(state.shifts[a.shiftId])}</option>)}
         </select>
       </label>
-      {failed && <p className="banner bad" role="alert">Could not save your offer. Try again.</p>}
+      {lost && <p className="banner bad" role="alert" id={warning}>
+        The selected return shift is unavailable. Choose another shift or choose Nothing to give yours away.
+      </p>}
+      {failed && !lost && <p className="banner bad" role="alert">Could not save your offer. Try again.</p>}
       <div className="modal-actions">
         <button className="btn" type="button" onClick={close} disabled={busy}>Cancel</button>
-        <button className="btn primary" type="submit" disabled={!to || busy}>{busy ? "Saving…" : "Send offer"}</button>
+        <button className="btn primary" type="submit" disabled={!to || lost || busy}>{busy ? "Saving…" : "Send offer"}</button>
       </div>
     </form>
     </ActionSheet>

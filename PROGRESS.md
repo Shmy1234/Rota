@@ -2,6 +2,12 @@
 
 ## December 22, 2026
 
+- #52 started at 82e45bb. Unchanged fast 20261222T080035Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 displayed a giveaway after Dee lost early. Enter queued early and PostgreSQL stored the open exchange. Both new cases queued the stale shift at observed sequence 7 before the fix.
+- The [return shift regressions](scripts/check-returns.mjs) exercise keyboard and form submission, recipient changes, focus, storage failure and retry. A lost selection requires an explicit choice. The browser checks the saved local assignment again under the account lock. Remote changes outside that snapshot remain possible.
+- Invalid attempts queued nothing. After offline reload, the replacement shift and the intentional giveaway each reconciled once at head 8 with one SQL outcome and one matching swap. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gate evidence belongs in the PR and local handoff.
+
+## Earlier on December 22
+
 - #50 started at 819804c. Unchanged fast 20261222T070456Z passed 234 Node and 5 Jest tests. With the account lock held in offline Chromium 161.0.8219.4, leaving and reopening the form queued two claims or two offers. One claim confirmed and one was rejected.
 - [Pending form checks](scripts/check-forms.mjs) cover quota errors, retry, navigation, independent shifts, focus and account changes. Claims and offers share the existing device save registry with separate keys per action and shift. A locally saved claim waits for the server. A saved offer appears in open swaps and allows a new offer.
 - Each retry survived offline reload with one operation. Reconnect preserved its client and sequence. PostgreSQL recorded one outcome and one assignment at head 2 for the claim, or one outcome and one swap at head 3 for the offer. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gate evidence belongs in the PR and local handoff.

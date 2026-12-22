@@ -2,6 +2,7 @@ import { httpTransport, HttpError } from "@rota/sync";
 import type { Replica, Transport } from "@rota/sync";
 import { InvalidReplica, Superseded } from "./browserReplica";
 import type { BrowserReplica } from "./browserReplica";
+import { ReturnUnavailable } from "./returnShifts";
 import { fetchHead } from "./api";
 import type { Operation, Org, OpStatus, View } from "./types";
 
@@ -120,6 +121,7 @@ export class Device {
       void this.sync();
       return clientSeq;
     } catch (error) {
+      if (error instanceof ReturnUnavailable) await this.refresh();
       if (error instanceof InvalidReplica) this.fail();
       throw error;
     }

@@ -1,5 +1,6 @@
 import { createReplica } from "@rota/sync";
 import type { Transport } from "@rota/sync";
+import { returnShifts, ReturnUnavailable } from "./returnShifts";
 import { newId } from "./format";
 import { fetchOrg } from "./api";
 import { initialReplica, matchesEntry, matchesOrg, parseReplica } from "./replicaData";
@@ -109,7 +110,15 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
   return {
     ...account,
     read: () => lock(async () => (await snapshot()).replica),
-    submit: (op: Operation) => lock(async () => (await snapshot(true)).replica.submit(op)),
+    submit: (op: Operation) => lock(async () => {
+      const { replica } = await snapshot(true);
+      if (op.type === "propose_swap" && op.payload.counterShiftId !== null) {
+        const { toPersonId, counterShiftId } = op.payload;
+        const choices = returnShifts(replica.view().local, toPersonId);
+        if (!choices.some((a) => a.shiftId === counterShiftId)) throw new ReturnUnavailable();
+      }
+      return replica.submit(op);
+    }),
     async sync(transport: Transport) {
       const { replica, checkpoint, unchanged } = await lock(() => snapshot());
       const validateOrg = async () => {
