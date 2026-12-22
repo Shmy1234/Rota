@@ -2,6 +2,11 @@
 
 ## December 22, 2026
 
+- #56 started at f7ea686. Baseline fast 20261222T091750Z passed 234 Node and 5 Jest tests. The [exchange check](scripts/check-returns.mjs) saw one obsolete warning after the manager restored the same shift at sequence 8. Opening the next offer had hidden that failure.
+- My shifts keeps the withdrawn shift's ID so only its reassignment clears the warning during synchronization. The regression checks the restored screen before any click. The old dialog stays closed and the queue stays empty until the user starts a new offer.
+
+## Earlier on December 22
+
 - #54 started at 1d2ce27. Unchanged fast 20261222T083958Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 queued an exchange after local removal and a giveaway after cancellation at observed sequence 7. PostgreSQL stored the obsolete exchange open at head 8.
 - The [swap regressions](scripts/check-returns.mjs) hold the account lock until sync queues its write. The browser now checks both applicable assignments before appending. Loss of the offered shift closes the form and focuses a warning. Choosing a recipient again focuses an invalid return selection.
 - The invalid saves queued nothing at head 7. After reassignment at 8, offline reload kept client sequence 1 and PostgreSQL recorded one outcome and one exchange at head 9. A removal still unseen at submission can leave an open offer. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gates and browser evidence belong in the PR and local handoff.

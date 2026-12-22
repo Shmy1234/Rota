@@ -144,12 +144,14 @@ export function MyShifts() {
   const snap = useSnapshot(device);
   const state = snap.view.local;
   const mine = assignedShifts(state, me.id).map((a) => a.shiftId);
-  const [active, setActive] = useState<string | null>();
+  const [active, setActive] = useState<string | { lost: string }>();
   const warning = useRef<HTMLParagraphElement>(null);
-  if (active && !mine.includes(active)) setActive(null);
+  const lost = typeof active === "object" ? active.lost : undefined;
+  if (typeof active === "string" && !mine.includes(active)) setActive({ lost: active });
+  if (lost && mine.includes(lost)) setActive(undefined);
   useLayoutEffect(() => {
-    if (active === null) warning.current?.focus();
-  }, [active]);
+    if (lost) warning.current?.focus();
+  }, [lost]);
   const claims = snap.view.pending.filter((p) => p.type === "claim_shift" && p.payload.personId === me.id).map((p) => String(p.payload.shiftId));
   const ids = [...new Set([...mine, ...claims])].filter((id) => state.shifts[id]).sort((a, b) => state.shifts[a].start.localeCompare(state.shifts[b].start));
   const minutes = mine.reduce((sum, id) => sum + (instantMs(state.shifts[id].end) - instantMs(state.shifts[id].start)) / 60000, 0);
@@ -166,7 +168,7 @@ export function MyShifts() {
         </div>
         <a className="btn primary" href="#/available">Available shifts</a>
       </div>
-      {active === null && <p ref={warning} tabIndex={-1} className="banner bad" role="alert">
+      {lost && <p ref={warning} tabIndex={-1} className="banner bad" role="alert">
         The offered shift is no longer assigned to you. Choose another confirmed shift to make a new offer.
       </p>}
       <div className="summary">
