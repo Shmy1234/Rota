@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { saved } from "./check-tabs.mjs";
 
-async function offline(context, url, signIn, name) {
+export async function offline(context, url, signIn, name) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -12,7 +12,7 @@ async function offline(context, url, signIn, name) {
   return { page, errors };
 }
 
-async function failWrite(page) {
+export async function failWrite(page) {
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -25,7 +25,7 @@ async function failWrite(page) {
   });
 }
 
-async function holdWrites(page) {
+export async function holdWrites(page) {
   await page.evaluate(() => new Promise((ready) => {
     const { personId } = JSON.parse(localStorage["rota:session"]);
     void navigator.locks.request("rota:client:" + personId, () => new Promise((resolve) => {
@@ -132,7 +132,7 @@ export async function managerEdits([context], url, ledger, signIn) {
   assert.deepEqual(errors, []);
 }
 
-async function seedOffers(ledger, count) {
+export async function seedOffers(ledger, count) {
   const submit = (actor, type, payload, clientSeq = 1) => ledger.submit(actor, "setup-" + actor, [{
     clientSeq, hlc: { wallMs: Date.now(), counter: clientSeq }, observedSeq: clientSeq, type, payload,
   }]);
