@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   defaultAvailabilityPerson,
   MAX_AVAILABILITY_WINDOWS,
@@ -8,6 +8,7 @@ import {
   validateSpans,
 } from "../availabilityLogic";
 import type { TimeSpan } from "../availabilityLogic";
+import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { DAY_MS, dateOf, dayLabel, mondayOf } from "../format";
 
@@ -24,12 +25,19 @@ function Row({ personId, day }: { personId: string; day: number }) {
   const state = useSnapshot(device).view.local;
   const date = dateOf(day);
   const saved = spansFromWindows(state.availability[personId]?.[date]);
-  const savedKey = JSON.stringify(saved);
-  const [spans, setSpans] = useState<TimeSpan[]>(saved);
+  const { save: persist, busy, failed, clearFailure } = useLocalSave(device, `availability:${personId}:${date}`);
+  const [draft, setDraft] = useState<TimeSpan[]>();
+  const spans = draft ?? saved;
 
-  useEffect(() => {
-    setSpans(JSON.parse(savedKey) as TimeSpan[]);
-  }, [savedKey]);
+  const setSpans = (next: TimeSpan[]) => {
+    setDraft(spansEqual(next, saved) ? undefined : next);
+    clearFailure();
+  };
+
+  const revert = () => {
+    setDraft(undefined);
+    clearFailure();
+  };
 
   const on = spans.length > 0;
   const problem = validateSpans(spans);
@@ -41,28 +49,29 @@ function Row({ personId, day }: { personId: string; day: number }) {
   };
 
   const updateSpan = (index: number, field: "from" | "to", value: string) => {
-    setSpans((current) => current.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)));
+    setSpans(spans.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)));
   };
 
   const addSpan = () => {
     if (spans.length >= MAX_AVAILABILITY_WINDOWS) return;
-    setSpans((current) => [...current, nextWindowDefaults(current)]);
+    setSpans([...spans, nextWindowDefaults(spans)]);
   };
 
   const removeSpan = (index: number) => {
-    setSpans((current) => current.filter((_, idx) => idx !== index));
+    setSpans(spans.filter((_, idx) => idx !== index));
   };
 
   const save = () => {
-    if (problem) return;
+    if (problem || !dirty) return;
     const windows = toPayloadWindows(date, spans);
-    void device.submit({ type: "set_availability", payload: { personId, date, windows } });
+    void persist({ type: "set_availability", payload: { personId, date, windows } }, revert);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (busy) return;
     if (event.key === "Escape" && dirty) {
       event.preventDefault();
-      setSpans(saved);
+      revert();
     } else if (event.key === "Enter" && !problem && dirty) {
       event.preventDefault();
       save();
@@ -76,6 +85,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
       <label className="check">
         <input
           type="checkbox"
+          disabled={busy}
           checked={on}
           aria-label={`Available on ${dayLabel(day)}`}
           onChange={(e) => toggleDay(e.target.checked)}
@@ -88,6 +98,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
             <label>
               From
               <input
+                disabled={busy}
                 type="time"
                 value={span.from}
                 aria-label={`${dayLabel(day)} window ${index + 1} start`}
@@ -99,6 +110,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
             <label>
               To
               <input
+                disabled={busy}
                 type="time"
                 value={span.to}
                 aria-label={`${dayLabel(day)} window ${index + 1} end`}
@@ -112,6 +124,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
                 className="btn small"
                 type="button"
                 aria-label={`Remove window ${index + 1} on ${dayLabel(day)}`}
+                disabled={busy}
                 onClick={() => removeSpan(index)}
               >
                 Remove
@@ -125,6 +138,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
               className="btn small"
               type="button"
               aria-label={`Add availability window on ${dayLabel(day)}`}
+              disabled={busy}
               onClick={addSpan}
             >
               + Window
@@ -134,12 +148,12 @@ function Row({ personId, day }: { personId: string; day: number }) {
             className={`btn small ${dirty ? "primary" : ""}`}
             type="button"
             onClick={save}
-            disabled={Boolean(problem) || !dirty}
+            disabled={busy || Boolean(problem) || !dirty}
           >
             Save
           </button>
           {dirty && (
-            <button className="btn small" type="button" onClick={() => setSpans(saved)}>
+            <button className="btn small" type="button" disabled={busy} onClick={revert}>
               Revert
             </button>
           )}
@@ -147,6 +161,7 @@ function Row({ personId, day }: { personId: string; day: number }) {
             {dirty ? "Unsaved changes" : summary}
           </span>
         </div>
+        {failed && <SaveFailure />}
         {problem && <span id={errorId} className="hint" role="alert">{problem}</span>}
       </div>
     </li>

@@ -1,8 +1,48 @@
 import { useState } from "react";
+import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { nameOf, shiftLabel } from "../format";
 
 type SwapFilter = "all" | "open" | "closed";
+
+type ActionProps = {
+  id: string;
+  incoming: boolean;
+  withdraw: boolean;
+  fromName: string;
+  toName: string;
+  shiftText: string;
+};
+
+function SwapActions({ id, incoming, withdraw, fromName, toName, shiftText }: ActionProps) {
+  const { device } = useApp();
+  const { save, busy, failed } = useLocalSave(device, `swap:${id}`);
+  const act = (type: string) => void save({ type, payload: { swapId: id } });
+
+  return (
+    <div className="row">
+      {incoming && (
+        <>
+          <button className="btn primary small" type="button" disabled={busy}
+            aria-label={`Accept swap from ${fromName} for ${shiftText}`} onClick={() => act("accept_swap")}>
+            Accept
+          </button>
+          <button className="btn small" type="button" disabled={busy}
+            aria-label={`Decline swap from ${fromName} for ${shiftText}`} onClick={() => act("decline_swap")}>
+            Decline
+          </button>
+        </>
+      )}
+      {withdraw && (
+        <button className="btn small" type="button" disabled={busy}
+          aria-label={`Withdraw swap from ${fromName} to ${toName} for ${shiftText}`} onClick={() => act("withdraw_swap")}>
+          Withdraw
+        </button>
+      )}
+      {failed && <SaveFailure />}
+    </div>
+  );
+}
 
 export function Swaps() {
   const { device, org, me } = useApp();
@@ -18,7 +58,6 @@ export function Swaps() {
     filter === "all" ? true : filter === "open" ? s.status === "open" : s.status !== "open",
   );
   const queued = (swapId: string, type: string) => snap.view.pending.some((p) => p.type === type && p.payload.swapId === swapId);
-  const act = (type: string, swapId: string) => void device.submit({ type, payload: { swapId } });
   const label = (id: string | null) => (id && state.shifts[id] ? shiftLabel(state.shifts[id]) : "nothing");
 
   return (
@@ -65,38 +104,8 @@ export function Swaps() {
                   </div>
                 </div>
                 {swap.status === "open" && !waiting && (
-                  <div className="row">
-                    {incoming && (
-                      <button
-                        className="btn primary small"
-                        type="button"
-                        aria-label={`Accept swap from ${fromName} for ${shiftText}`}
-                        onClick={() => act("accept_swap", id)}
-                      >
-                        Accept
-                      </button>
-                    )}
-                    {incoming && (
-                      <button
-                        className="btn small"
-                        type="button"
-                        aria-label={`Decline swap from ${fromName} for ${shiftText}`}
-                        onClick={() => act("decline_swap", id)}
-                      >
-                        Decline
-                      </button>
-                    )}
-                    {(outgoing || me.kind === "manager") && (
-                      <button
-                        className="btn small"
-                        type="button"
-                        aria-label={`Withdraw swap from ${fromName} to ${toName} for ${shiftText}`}
-                        onClick={() => act("withdraw_swap", id)}
-                      >
-                        Withdraw
-                      </button>
-                    )}
-                  </div>
+                  <SwapActions id={id} incoming={incoming} withdraw={outgoing || me.kind === "manager"}
+                    fromName={fromName} toName={toName} shiftText={shiftText} />
                 )}
               </li>
             );

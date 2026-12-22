@@ -1,5 +1,6 @@
 import { ActionSheet } from "./ActionSheet";
 import { useRef, useState } from "react";
+import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { holders, nameOf, newId, shiftLabel, timeRange, dayLabel, instantMs } from "../format";
 
@@ -70,6 +71,31 @@ function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) 
   );
 }
 
+function Preferences({ id, label }: { id: string; label: string }) {
+  const { device, me } = useApp();
+  const pref = useSnapshot(device).view.local.preferences[me.id]?.[id];
+  const { save, busy, failed } = useLocalSave(device, `preference:${id}`);
+  const toggle = (next: "prefer" | "avoid") => {
+    const preference = pref === next ? "neutral" : next;
+    void save({ type: "set_preference", payload: { personId: me.id, shiftId: id, preference } });
+  };
+
+  return (
+    <>
+      {(["prefer", "avoid"] as const).map((choice) => {
+        const title = choice === "prefer" ? "Prefer" : "Avoid";
+        return (
+          <button key={choice} className="btn small" type="button" disabled={busy}
+            aria-pressed={pref === choice} aria-label={`${title} ${label}`} onClick={() => toggle(choice)}>
+            {title}
+          </button>
+        );
+      })}
+      {failed && <SaveFailure />}
+    </>
+  );
+}
+
 export function MyShifts() {
   const { device, org, me } = useApp();
   const snap = useSnapshot(device);
@@ -82,12 +108,6 @@ export function MyShifts() {
   const hours = Number((minutes / 60).toFixed(1));
   const maxHours = me.maxWeeklyMinutes / 60;
   const percent = maxHours > 0 ? Math.min(100, Math.round((minutes / me.maxWeeklyMinutes) * 100)) : 0;
-
-  const togglePref = (shiftId: string, next: "prefer" | "avoid") => {
-    const current = state.preferences[me.id]?.[shiftId];
-    const preference = current === next ? "neutral" : next;
-    void device.submit({ type: "set_preference", payload: { personId: me.id, shiftId, preference } });
-  };
 
   return (
     <section aria-labelledby="mine-title">
@@ -121,7 +141,6 @@ export function MyShifts() {
           {ids.map((id) => {
             const shift = state.shifts[id];
             const confirmed = mine.includes(id);
-            const pref = state.preferences[me.id]?.[id];
             const label = shiftLabel(shift);
             return (
               <li key={id} className={`row-card ${confirmed ? "" : "ghost"}`}>
@@ -138,33 +157,16 @@ export function MyShifts() {
                 </div>
                 {confirmed && (
                   <div className="row">
+                    <Preferences id={id} label={label} />
                     <button
                       className="btn small"
                       type="button"
-                      aria-pressed={pref === "prefer"}
-                      aria-label={`Prefer ${label}`}
-                      onClick={() => togglePref(id, "prefer")}
+                      aria-haspopup="dialog"
+                      aria-label={`Offer swap for ${label}`}
+                      onClick={() => setOpen(id)}
                     >
-                      Prefer
+                      Offer swap
                     </button>
-                    <button
-                      className="btn small"
-                      type="button"
-                      aria-pressed={pref === "avoid"}
-                      aria-label={`Avoid ${label}`}
-                      onClick={() => togglePref(id, "avoid")}
-                    >
-                      Avoid
-                    </button>
-                      <button
-                        className="btn small"
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-label={`Offer swap for ${label}`}
-                        onClick={() => setOpen(id)}
-                      >
-                        Offer swap
-                      </button>
                   </div>
                 )}
                 {open === id && <SwapForm shiftId={id} onDone={() => setOpen(undefined)} />}

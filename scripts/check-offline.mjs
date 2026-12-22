@@ -1,4 +1,4 @@
-import { afterSave, localSave, managerEdits, staffEdits } from "./check-saves.mjs";
+import { afterSave, incomingSwaps, localSave, managerEdits, signOutPending, staffEdits } from "./check-saves.mjs";
 import { changedReplica, divergentPull, mappingFailure, pagination, receiptGap } from "./check-continuity.mjs";
 import { damagedStorage, reconnect, sessions } from "./check-recovery.mjs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -269,8 +269,9 @@ async function scenario(cluster, check, count) {
 const cluster = await startCluster();
 if (!cluster) throw Error("Set PG_BIN to the PostgreSQL bin directory");
 try {
+  const saves = [localSave, managerEdits, staffEdits, incomingSwaps, afterSave, signOutPending];
   const continuity = [divergentPull, mappingFailure, changedReplica, pagination, receiptGap];
-  for (const check of [localSave, managerEdits, staffEdits, afterSave, ...continuity, reconnect, sessions, damagedStorage, handover, isolation, recovery, interleaving, run]) {
+  for (const check of [...saves, ...continuity, reconnect, sessions, damagedStorage, handover, isolation, recovery, interleaving, run]) {
     try {
       await scenario(cluster, check, check === run ? 2 : 1);
     } catch (failure) {

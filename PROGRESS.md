@@ -2,6 +2,12 @@
 
 ## December 22, 2026
 
+- #48 started at 63b0930. Unchanged fast 20261222T060603Z passed 234 Node and 5 Jest tests. In Chromium 161.0.8219.4 a quota error closed Maya's dialog with a creation notice and an unhandled rejection. The replica was unchanged after offline reload and PostgreSQL stayed at head 1.
+- The [save regressions](scripts/check-saves.mjs) exercise failed and delayed writes. The UI waits for local persistence, preserves failed edits for retry and prevents duplicate submissions. Maya's retry saved one three-person shift. Offline reload kept its client and sequence and sync advanced the ledger to head 2. A failed read after a successful append recovered the same queue.
+- The production build and 31 focused tests passed. The simulated cafe week matched every frozen non-timing field. Unsaved drafts do not survive leaving the form. Final gate evidence belongs in the PR and local handoff.
+
+## Earlier on December 22
+
 - #47 on PR #44 started at 3222da7. Unchanged fast 20261222T051323Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 saved a mixed history at cursor 3 and sent one claim to the replacement PostgreSQL ledger at sequence 4. A one-shot mapping quota error left an empty replica that blocked Retry and fresh login.
 - The [browser regressions](scripts/check-continuity.mjs) check each page boundary, including pulls with no pending work. The replacement received zero operation POSTs. The original ledger confirmed Cal once at sequence 3. Failed initialization now rolls back only the unchanged empty record while the mapping is absent. Retry and a sibling open recovered together.
 - The production build and 31 focused tests passed. All frozen non-timing fields matched the simulated cafe result. A matching cursor entry cannot prove earlier history or prevent replacement before POST. See [browser limits](README.md). Final gate evidence belongs in PR #44 and the local handoff.

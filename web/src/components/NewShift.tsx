@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp } from "../context";
 import { DAY_MS, dateOf, newId } from "../format";
 
@@ -6,6 +7,7 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([di
 
 export function NewShift({ monday }: { monday: number }) {
   const { device, org } = useApp();
+  const { save, busy, saving, failed, clearFailure } = useLocalSave(device, "new-shift");
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(dateOf(monday));
   const [from, setFrom] = useState("09:00");
@@ -20,19 +22,24 @@ export function NewShift({ monday }: { monday: number }) {
   const dateRef = useRef<HTMLInputElement>(null);
 
   const openModal = () => {
+    if (open || saving()) return;
+    setNotice("");
+    clearFailure();
     setDate(dateOf(monday));
     setError("");
     setOpen(true);
   };
 
   const closeModal = () => {
+    if (saving()) return;
     setOpen(false);
     triggerRef.current?.focus();
   };
 
   useEffect(() => {
     if (!open) return undefined;
-    dateRef.current?.focus();
+    if (busy) dialogRef.current?.focus();
+    else dateRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -41,7 +48,7 @@ export function NewShift({ monday }: { monday: number }) {
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
       const nodes = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (nodes.length === 0) return;
+      if (busy || nodes.length === 0) return event.preventDefault();
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -54,7 +61,7 @@ export function NewShift({ monday }: { monday: number }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, busy]);
 
   const problem =
     to <= from
@@ -65,6 +72,9 @@ export function NewShift({ monday }: { monday: number }) {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving()) return;
+    clearFailure();
+    setError("");
     if (problem) {
       setError(problem);
       return;
@@ -77,9 +87,10 @@ export function NewShift({ monday }: { monday: number }) {
       capacity,
       undesirable: late,
     };
-    void device.submit({ type: "create_shift", payload });
-    setNotice(`Created ${role} shift on ${date} (${from}–${to}). It merges when you sync.`);
-    closeModal();
+    void save({ type: "create_shift", payload }, () => {
+      setNotice(`The ${role} shift on ${date} (${from}–${to}) was saved locally. Sync to merge with the server.`);
+      closeModal();
+    });
   };
 
   return (
@@ -88,6 +99,7 @@ export function NewShift({ monday }: { monday: number }) {
         ref={triggerRef}
         className="btn primary small"
         type="button"
+        disabled={busy && !open}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={openModal}
@@ -105,12 +117,14 @@ export function NewShift({ monday }: { monday: number }) {
             ref={dialogRef}
             className="modal"
             role="dialog"
+            tabIndex={-1}
+            aria-busy={busy}
             aria-modal="true"
             aria-labelledby="new-shift-title"
           >
             <div className="modal-head">
               <h2 id="new-shift-title">Create shift</h2>
-              <button className="btn small" type="button" onClick={closeModal} aria-label="Close create shift dialog">
+              <button className="btn small" type="button" disabled={busy} onClick={closeModal} aria-label="Close create shift dialog">
                 Close
               </button>
             </div>
@@ -119,6 +133,7 @@ export function NewShift({ monday }: { monday: number }) {
                 <label>
                   Date
                   <input
+                    disabled={busy}
                     ref={dateRef}
                     type="date"
                     value={date}
@@ -129,13 +144,14 @@ export function NewShift({ monday }: { monday: number }) {
                 </label>
                 <label>
                   Role
-                  <select value={role} onChange={(e) => setRole(e.target.value)}>
+                  <select disabled={busy} value={role} onChange={(e) => setRole(e.target.value)}>
                     {org.roles.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </label>
                 <label>
                   Start ({org.timezone})
                   <input
+                    disabled={busy}
                     type="time"
                     value={from}
                     aria-invalid={Boolean(error && to <= from)}
@@ -147,6 +163,7 @@ export function NewShift({ monday }: { monday: number }) {
                 <label>
                   End ({org.timezone})
                   <input
+                    disabled={busy}
                     type="time"
                     value={to}
                     aria-invalid={Boolean(error && to <= from)}
@@ -158,6 +175,7 @@ export function NewShift({ monday }: { monday: number }) {
                 <label>
                   People needed
                   <input
+                    disabled={busy}
                     type="number"
                     min={1}
                     max={10}
@@ -168,14 +186,15 @@ export function NewShift({ monday }: { monday: number }) {
                   />
                 </label>
                 <label className="check">
-                  <input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} />
+                  <input disabled={busy} type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} />
                   Undesirable / late shift
                 </label>
               </div>
+              {failed && <SaveFailure />}
               {error && <p id="new-shift-error" className="banner bad" role="alert">{error}</p>}
               <div className="modal-actions">
-                <button className="btn" type="button" onClick={closeModal}>Cancel</button>
-                <button className="btn primary" type="submit">Create shift</button>
+                <button className="btn" type="button" disabled={busy} onClick={closeModal}>Cancel</button>
+                <button className="btn primary" type="submit" disabled={busy}>Create shift</button>
               </div>
             </form>
           </div>

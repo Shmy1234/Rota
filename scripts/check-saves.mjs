@@ -132,14 +132,53 @@ export async function managerEdits([context], url, ledger, signIn) {
   assert.deepEqual(errors, []);
 }
 
-export async function staffEdits([context], url, ledger, signIn) {
+async function seedOffers(ledger, count) {
   const submit = (actor, type, payload, clientSeq = 1) => ledger.submit(actor, "setup-" + actor, [{
     clientSeq, hlc: { wallMs: Date.now(), counter: clientSeq }, observedSeq: clientSeq, type, payload,
   }]);
   await submit("m01", "assign", { shiftId: "last", personId: "p03" });
-  await submit("p03", "propose_swap", {
-    swapId: "offer", shiftId: "last", toPersonId: "p04", counterShiftId: null,
-  });
+  for (let seq = 1; seq <= count; seq++) {
+    await submit("p03", "propose_swap", {
+      swapId: "offer" + seq, shiftId: "last", toPersonId: "p04", counterShiftId: null,
+    }, seq);
+  }
+}
+
+export async function incomingSwaps([context], url, ledger, signIn) {
+  await seedOffers(ledger, 2);
+  const { page, errors } = await offline(context, url, signIn, "Dee");
+  await page.goto(url + "/#/swaps");
+  for (const [index, name] of ["Accept", "Decline"].entries()) {
+    const row = page.locator(".row-card").nth(index);
+    const button = row.getByRole("button", { name: new RegExp(name) });
+    await retry(page, button, row, name.toLowerCase() + "_swap");
+  }
+  assert.deepEqual(errors, []);
+}
+
+export async function signOutPending([context], url, ledger, signIn) {
+  const { page, errors } = await offline(context, url, signIn, "Maya");
+  const before = await saved(page, "m01");
+  await page.getByRole("button", { name: /New shift/ }).click();
+  await holdWrites(page);
+  await page.getByRole("button", { name: "Create shift", exact: true }).click();
+  await page.goto(url + "/#/swaps");
+  await page.locator("#swaps-title").waitFor();
+  await page.goto(url + "/#/schedule");
+  assert.ok(await page.getByRole("button", { name: /New shift/ }).isDisabled());
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("heading", { name: "Sign in to Rota" }).waitFor();
+  await page.evaluate(() => window.releaseWrite());
+  await context.setOffline(false);
+  await signIn(page, "Cal");
+  assert.deepEqual(await saved(page, "m01"), before);
+  assert.deepEqual((await saved(page)).ops, []);
+  assert.deepEqual(errors, []);
+  assert.equal((await ledger.read(0, 10)).head, 1);
+}
+
+export async function staffEdits([context], url, ledger, signIn) {
+  await seedOffers(ledger, 1);
   const { page, errors } = await offline(context, url, signIn, "Cal");
   await page.goto(url + "/#/mine");
   const item = page.locator(".agenda-list li");
