@@ -2,6 +2,12 @@
 
 ## December 21, 2026
 
+- #45 on PR #44 started at c98af3c. The unchanged fast run 20261222T021804Z passed 230 Node and 5 Jest tests. In Chromium 161.0.8219.4 the last surviving tab erased Cal's queued claim. PostgreSQL stayed at head 1 with no assignment. Online Retry opened a mismatched workspace after offline refusal, and recovery lacked Sign out.
+- The [browser checks](scripts/check-tabs.mjs) now verify one confirmation at head 2 with the original client and sequence. A delayed pull overlapped two submissions. Both survived reload and confirmed at head 4. A live mapping change, offline reload and online Retry refused another actor's replica. Missing and malformed replicas offered sign-out without clearing other accounts.
+- Per-account Web Locks serialize appends. Each sync save checks the session and compares the durable snapshot under the lock. The browser requires Web Locks and local storage. Recovery preserves queued data when ownership is uncertain. No OS install, simulator or physical device evidence. Final gate summaries belong in the PR and local handoff.
+
+## Earlier on December 21
+
 - #43 at fc0ba70 passed the unchanged fast gate (20261222T004229Z). Two real Chromium profiles queued the last slot offline. Reload failed with ERR_INTERNET_DISCONNECTED.
 - At 51ed4d9 the production shell and signed-in replica both reopened offline. In Chromium 161.0.8219.4 a post-commit HTTP 503 left Cal pending. Retrying in the same page recovered the confirmation. Dee received capacity_full. Both views agreed with the ledger, one assignment and head 2.
 - The [browser regression](scripts/check-offline.mjs) passed installability, seven-file cache inspection, request exclusions, sibling sign-out, account switch and a waiting update. See [clean setup](README.md). No OS installation, simulator or physical device evidence.

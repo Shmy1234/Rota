@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 import { preview } from "vite";
-import { createLedger, memoryLedgerStore } from "@rota/sync";
+import { postgresLedgerStore } from "../server/postgres/src/postgresLedgerStore.js";
+import { startCluster } from "../server/postgres/test/cluster.js";
+import { handover, interleaving, isolation, recovery } from "./check-tabs.mjs";
+import { createLedger } from "@rota/sync";
 import fixture from "../server/fixtures/cafe.json" with { type: "json" };
 import { buildApp } from "../server/src/app.js";
 import { createAuth } from "../server/src/auth.js";
@@ -13,14 +16,14 @@ import { createLoginThrottle } from "../server/src/throttle.js";
 
 const { chromium } = createRequire(import.meta.url)(process.env.ROTA_PLAYWRIGHT ?? "playwright");
 
-async function backend() {
+async function backend(store, interrupt) {
   const clock = { now: () => Date.now() };
   const config = readConfig({ TOKEN_SECRET: randomBytes(32).toString("hex"), LOG_LEVEL: "silent" });
   const people = fixture.people.map(({ username, password, ...person }) => person);
   const org = { ...fixture.org, people };
-  const ledger = createLedger({ org, store: memoryLedgerStore(), clock });
+  const ledger = createLedger({ org, store, clock });
   const auth = await createAuth({
-    people: fixture.people, secret: config.tokenSecret, clock, throttle: createLoginThrottle(clock),
+    people: fixture.people, sessions: store.sessions, secret: config.tokenSecret, clock, throttle: createLoginThrottle(clock),
   });
   const day = new Date(clock.now() + 7 * 86400000).toISOString().slice(0, 10);
   await ledger.submit("m01", "setup", [{
@@ -29,7 +32,7 @@ async function backend() {
       start: day + "T19:00:00Z", end: day + "T22:00:00Z" },
   }]);
   const app = buildApp({ config, org, ledger, auth });
-  let interrupted = false;
+  let interrupted = !interrupt;
   app.addHook("onSend", async (request, reply, body) => {
     if (request.method === "POST" && request.url === "/v1/ops" && !interrupted) {
       interrupted = true;
@@ -148,6 +151,30 @@ async function signOut(page) {
   assert.equal(await page.locator(".rejectedrow").count(), 0);
 }
 
+async function closeForUpdate(page, url) {
+  const next = await page.context().newPage();
+  const cdp = await page.context().newCDPSession(next);
+  const activated = Promise.withResolvers();
+  const timer = setTimeout(() => activated.reject(Error("Waiting worker did not activate")), 15000);
+  let waiting;
+  cdp.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+    for (const version of versions) {
+      if (version.scriptURL !== url + "/sw.js") continue;
+      if (version.status === "installed") waiting = version.versionId;
+      if (version.status === "activated" && version.versionId === waiting) activated.resolve();
+    }
+  });
+  try {
+    await cdp.send("ServiceWorker.enable");
+    await page.close();
+    await activated.promise;
+    return next;
+  } finally {
+    clearTimeout(timer);
+    await cdp.detach();
+  }
+}
+
 async function update(page, url, previous) {
   const directory = new URL("../web/dist/", import.meta.url);
   const index = new URL("index.html", directory);
@@ -164,8 +191,7 @@ async function update(page, url, previous) {
     await page.reload();
     assert.doesNotMatch(await page.title(), /^Updated /);
     await page.locator(".shift .person").waitFor();
-    await page.close();
-    const next = await context.newPage();
+    const next = await closeForUpdate(page, url);
     next.setDefaultTimeout(12000);
     await next.goto(url + "/#/schedule");
     await next.locator(".shift .person").waitFor();
@@ -204,24 +230,45 @@ async function run(contexts, url, ledger) {
   console.log("Sign-out isolation, installability, cache inventory and waiting update passed");
 }
 
-const { app, ledger } = await backend();
-const target = await app.listen({ host: "127.0.0.1", port: 0 });
-try {
-  const server = await preview({
-    root: "web", configFile: false, preview: { host: "127.0.0.1", port: 0, proxy: { "/v1": target } },
-  });
+async function scenario(cluster, check, count) {
+  cluster.createDatabase(check.name);
+  const store = await postgresLedgerStore({ connectionString: cluster.url(check.name) });
+  const contexts = [];
+  let server;
+  let app;
   try {
-    const contexts = [];
-    try {
-      for (let i = 0; i < 2; i++) contexts.push(await chromium.launchPersistentContext("", { channel: "chromium" }));
-      console.log("Chromium", contexts[0].browser().version());
-      await run(contexts, "http://127.0.0.1:" + server.httpServer.address().port, ledger);
-    } finally {
-      await Promise.all(contexts.map((context) => context.close()));
+    const backendApp = await backend(store, check === run);
+    app = backendApp.app;
+    const target = await app.listen({ host: "127.0.0.1", port: 0 });
+    server = await preview({
+      root: "web", configFile: false, preview: { host: "127.0.0.1", port: 0, proxy: { "/v1": target } },
+    });
+    for (let i = 0; i < count; i++) {
+      const context = await chromium.launchPersistentContext("", { channel: "chromium" });
+      context.setDefaultTimeout(15000);
+      contexts.push(context);
     }
+    console.log(check.name, "Chromium", contexts[0].browser().version(), "PostgreSQL");
+    await check(contexts, "http://127.0.0.1:" + server.httpServer.address().port, backendApp.ledger, signIn);
   } finally {
-    await server.close();
+    await Promise.all(contexts.map((context) => context.close()));
+    await server?.close();
+    await app?.close();
+    await store.close();
+  }
+}
+
+const cluster = await startCluster();
+if (!cluster) throw Error("Set PG_BIN to the PostgreSQL bin directory");
+try {
+  for (const check of [handover, isolation, recovery, interleaving, run]) {
+    try {
+      await scenario(cluster, check, check === run ? 2 : 1);
+    } catch (failure) {
+      console.error(check.name, failure);
+      process.exitCode = 1;
+    }
   }
 } finally {
-  await app.close();
+  cluster.stop();
 }

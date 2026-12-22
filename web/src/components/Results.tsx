@@ -9,11 +9,11 @@ function Evidence() {
         <p className="result-foot">Engine acceptance tests: <strong>14 of 14</strong> · 9 scenarios</p>
       </article>
       <article className="panel">
-        <p className="eyebrow">measured · Node tests</p>
-        <p className="result-value">190 of 190</p>
-        <h2>Passing (0 failures)</h2>
-        <p>Includes 11 PostgreSQL HTTP tests and 10 solver and publishing tests. Five Jest Expo screen tests also passed.</p>
-        <p className="result-foot mono">npm test</p>
+        <p className="eyebrow">measured · Chromium and PostgreSQL</p>
+        <p className="result-value result-verdict">One assignment</p>
+        <h2>Offline claims survive tab closure</h2>
+        <p>Cal queued a claim offline and closed the tab. A sibling tab sent the saved claim and recovered its confirmation.</p>
+        <p className="result-foot mono">node scripts/check-offline.mjs</p>
       </article>
       <article className="panel">
         <p className="eyebrow">measured · in-process Fastify server</p>
@@ -28,9 +28,7 @@ function Evidence() {
 
 function SupportingResults() {
   return (
-    <dl className="results-support panel" aria-label="Additional measured results from README">
-      <div><dt>measured · unit, server, web-logic</dt><dd>125 of 125 passing</dd></div>
-      <div><dt>measured · companion, no device</dt><dd>1 of 1 passing</dd></div>
+    <dl className="results-support panel" aria-label="Additional recorded results">
       <div><dt>measured · 200-history test</dt><dd>6.3 s <span>one run, Windows 11, Node 26.13.1; other work running, not CI</span></dd></div>
       <div><dt>measured · Chrome + axe-core</dt><dd>0 of 28 checks <span>with axe WCAG 2.x A/AA violations or horizontal overflow; 1440 px and 375 px</span></dd></div>
     </dl>
@@ -55,9 +53,9 @@ function ConflictSummary() {
 export function Results() {
   return (
     <section aria-labelledby="results-title">
-      <p className="eyebrow">Evidence from the README Results table</p>
+      <p className="eyebrow">Recorded checks and simulations</p>
       <h1 id="results-title">Offline claims. Verified outcomes.</h1>
-      <p className="lede">Simulated convergence evidence and measured checks, with their scope kept visible. Recorded results, not a live test run.</p>
+      <p className="lede">Simulated convergence evidence and measured checks, with their scope kept visible. These checks were run locally.</p>
       <Evidence />
       <SupportingResults />
       <ConflictSummary />

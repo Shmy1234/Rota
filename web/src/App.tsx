@@ -13,9 +13,7 @@ import { Schedule } from "./components/Schedule";
 import { Swaps } from "./components/Swaps";
 import { SyncBadge } from "./components/SyncBadge";
 import { Ctx } from "./context";
-import { Device, localStore } from "./device";
-import { newId } from "./format";
-import { useOrganization } from "./useOrganization";
+import { useDevice } from "./useDevice";
 import type { Session } from "./types";
 
 function readSession(): Session | undefined {
@@ -57,26 +55,16 @@ function Header({ nav, controls }: { nav?: React.ReactNode; controls?: React.Rea
 export function App() {
   const route = useRoute();
   const [session, setSession] = useState(readSession);
-  const { org, failed, retry } = useOrganization(session?.personId);
-  const [orgError, setOrgError] = useState(false);
-  const [device, setDevice] = useState<Device | undefined>();
-
-  useEffect(() => {
-    if (!session || !org) return undefined;
-    setOrgError(false);
-    let opened: Device | undefined;
-    let cancelled = false;
-    const key = `rota:client:${session.personId}`;
-    const clientId = localStorage.getItem(key) ?? newId(`web-${session.personId}`);
-    localStorage.setItem(key, clientId);
-    Device.open({ token: session.token, personId: session.personId, org, clientId, store: localStore(`rota:replica:${clientId}`) })
-      .then((created) => { if (cancelled) created.close(); else { opened = created; setDevice(created); void created.sync(); } })
-      .catch(() => { if (!cancelled) setOrgError(true); });
-    return () => { cancelled = true; opened?.close(); setDevice(undefined); };
-  }, [session, org]);
+  const { device, failed, retry } = useDevice(session);
+  const org = device?.org;
 
   const signIn = (next: Session) => { localStorage.setItem("rota:session", JSON.stringify(next)); setSession(next); };
   const signOut = () => {
+    const current = readSession();
+    if (current?.token !== session?.token || current?.refreshToken !== session?.refreshToken) {
+      setSession(current);
+      return;
+    }
     if (session?.refreshToken) void revoke(session.refreshToken).catch(() => {});
     localStorage.removeItem("rota:session");
     setSession(undefined);
@@ -139,15 +127,19 @@ export function App() {
     );
   }
   if (!session) return <Login onLogin={signIn} />;
-  if (failed || orgError) {
+  if (failed) {
     return (
       <>
         <Header />
         <main id="main-content" tabIndex={-1} className="page">
           <div className="empty">
-            <h1>Cannot reach the server</h1>
-            <p className="banner bad" role="alert">Start the demo with npm run demo, then retry.</p>
-            <button className="btn" type="button" onClick={() => { setOrgError(false); retry(); }}>Retry</button>
+            <h1>Cannot open your schedule</h1>
+            <p className="banner bad" role="alert">
+              Check your connection and retry. If the saved schedule is missing or does not match your account,
+              sign out. Saved changes stay on this device.
+            </p>
+            <button className="btn" type="button" onClick={retry}>Retry</button>
+            <button className="btn" type="button" onClick={signOut}>Sign out</button>
           </div>
         </main>
       </>

@@ -25,7 +25,7 @@ For a quick tour, run `npm run demo`. Sign in as Maya to generate and publish a 
 
 ## Reproduce an offline reload
 
-Install the optional test runner under ignored artifacts. The [browser check](scripts/check-offline.mjs) serves the production build on loopback with a disposable Fastify ledger, fixture identities and two temporary Chromium profiles. It needs no running API or shared database.
+Install the optional test runner under ignored artifacts. The [browser check](scripts/check-offline.mjs) serves the production build on loopback with Fastify and temporary regular Chromium profiles. It starts an isolated PostgreSQL cluster with a fresh database for each scenario. No running API or shared database is needed.
 
 ```sh
 npm install --prefix artifacts/browser --no-save playwright@1.66.1
@@ -40,6 +40,10 @@ node scripts/check-offline.mjs
 1. Cal reconnected. The test replaced the first success response with HTTP 503 after commit. A same-page retry recovered the confirmation.
 2. Dee reconnected and saw `capacity_full`. Both schedules showed Cal. The server held one assignment and two log entries, the shift and the winning claim.
 3. Signing out cleared the sibling tab and an offline reload showed the login screen. Switching accounts hid the previous rejection. Chromium reported no manifest or installability errors. The old shell worked offline until its last tab closed, then the new version loaded offline.
+
+The [sibling tab checks](scripts/check-tabs.mjs) start with two login tabs in one profile. At c98af3c the surviving tab replaced Cal's pending operation with an empty queue. The ledger stayed at head 1. After the fix the same client and sequence produced one assignment and head 2, even after another sync. A separate test held a pull response while two tabs submitted claims. Both claims survived offline reload with distinct sequences and confirmed once each.
+
+Cal's client mapping was also pointed at Dee's saved queue. Recovery refused the mismatch during a pull, on offline reload and on online Retry. Dee's data stayed unchanged. Missing and malformed records offered Sign out.
 
 For manual installation, run these commands in two clean Bash terminals after building. Keep the API in memory with the default local configuration. Open the loopback URL, use Chromium's install command, sign in online and let the first sync finish before disconnecting.
 
@@ -58,7 +62,9 @@ The automated check covers Chromium eligibility and offline navigation. OS insta
 ## What survives a disconnect
 
 - [The build](web/shell.mjs) hashes the worker and seven public files. [The worker](web/worker.js) installs the HTML, entry JS, CSS, favicon, manifest and two PNGs with integrity checks and omitted credentials. It skips APIs, authorization headers, query strings and the demo account chunk. Updates wait for controlled tabs to close.
-- [The web client](web/src/useOrganization.ts) reopens the signed-in person's replica using its saved organization when the network fails. Sign-out removes the session and keeps per-person queues for later recovery. Local storage is readable by same-origin scripts. Use a private profile. Clearing site data can destroy unsent edits. Offline logout cannot guarantee server revocation.
+- [The web client](web/src/useDevice.ts) uses the saved organization offline. [Replica validation](web/src/replicaData.ts) checks the actor, client, organization, queue and log before replay, including after an online Retry. A changed organization or a server head behind the saved cursor requires recovery. Sign out removes the session and keeps per-person queues for later recovery.
+- [Browser storage](web/src/browserReplica.ts) requires Web Locks on a secure origin or loopback. Each submit reads and appends under the account lock. Sync releases the lock for network calls and checks the session, mapping and original snapshot again before saving. A newer write wins. The next sync reads the durable queue and retries with the same operation IDs.
+- Local storage is readable by same-origin scripts. Use a private profile. Clearing site data can destroy unsent edits. Offline logout cannot guarantee server revocation.
 - [The replica](packages/sync/src/replica.js) saves operations before sync. The ledger deduplicates retries by client and sequence. Stale availability can make a local claim look possible, so the server rechecks capacity, qualifications, rest and hours before confirmation.
 
 ## Prior art and scheduling evidence
