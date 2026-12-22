@@ -1,3 +1,4 @@
+import { changedReplica, divergentPull, mappingFailure, pagination, receiptGap } from "./check-continuity.mjs";
 import { damagedStorage, reconnect, sessions } from "./check-recovery.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { writeWorker } from "../web/shell.mjs";
@@ -32,7 +33,11 @@ async function backend(store, interrupt) {
     payload: { shiftId: "last", role: "barista", capacity: 1, undesirable: true,
       start: day + "T19:00:00Z", end: day + "T22:00:00Z" },
   }]);
-  const app = buildApp({ config, org, ledger, auth });
+  let live = ledger;
+  const active = {
+    submit: (...args) => live.submit(...args), read: (...args) => live.read(...args), state: () => live.state(),
+  };
+  const app = buildApp({ config, org, ledger: active, auth });
   let interrupted = !interrupt;
   app.addHook("onSend", async (request, reply, body) => {
     if (request.method === "POST" && request.url === "/v1/ops" && !interrupted) {
@@ -42,7 +47,7 @@ async function backend(store, interrupt) {
     }
     return body;
   });
-  return { app, ledger };
+  return { app, ledger, org, swap(next) { live = next; } };
 }
 
 async function signIn(page, name) {
@@ -250,7 +255,8 @@ async function scenario(cluster, check, count) {
       contexts.push(context);
     }
     console.log(check.name, "Chromium", contexts[0].browser().version(), "PostgreSQL");
-    await check(contexts, "http://127.0.0.1:" + server.httpServer.address().port, backendApp.ledger, signIn);
+    await check(contexts, "http://127.0.0.1:" + server.httpServer.address().port, backendApp.ledger, signIn,
+      { cluster, backend: backendApp });
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
     await server?.close();
@@ -262,7 +268,8 @@ async function scenario(cluster, check, count) {
 const cluster = await startCluster();
 if (!cluster) throw Error("Set PG_BIN to the PostgreSQL bin directory");
 try {
-  for (const check of [reconnect, sessions, damagedStorage, handover, isolation, recovery, interleaving, run]) {
+  const continuity = [divergentPull, mappingFailure, changedReplica, pagination, receiptGap];
+  for (const check of [...continuity, reconnect, sessions, damagedStorage, handover, isolation, recovery, interleaving, run]) {
     try {
       await scenario(cluster, check, check === run ? 2 : 1);
     } catch (failure) {

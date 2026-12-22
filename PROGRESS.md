@@ -1,5 +1,11 @@
 # Rota progress
 
+## December 22, 2026
+
+- #47 on PR #44 started at 3222da7. Unchanged fast 20261222T051323Z passed 234 Node and 5 Jest tests. Chromium 161.0.8219.4 saved a mixed history at cursor 3 and sent one claim to the replacement PostgreSQL ledger at sequence 4. A one-shot mapping quota error left an empty replica that blocked Retry and fresh login.
+- The [browser regressions](scripts/check-continuity.mjs) check each page boundary, including pulls with no pending work. The replacement received zero operation POSTs. The original ledger confirmed Cal once at sequence 3. Failed initialization now rolls back only the unchanged empty record while the mapping is absent. Retry and a sibling open recovered together.
+- The production build and 31 focused tests passed. All frozen non-timing fields matched the simulated cafe result. A matching cursor entry cannot prove earlier history or prevent replacement before POST. See [browser limits](README.md). Final gate evidence belongs in PR #44 and the local handoff.
+
 ## December 21, 2026
 
 - #46 on PR #44 started at fa47c91. Unchanged fast 20261222T034102Z passed 232 Node and 5 Jest tests. Chromium 161.0.8219.4 submitted a claim at cursor 2 to a replacement ledger at head 1. Changing rest from 600 to 605 minutes also let a claim through. A delayed login undid sibling sign-out. Malformed verdicts hid pending work or crashed rendering, a missing mapping stranded the original queue and denied storage left a blank page.

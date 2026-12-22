@@ -47,7 +47,12 @@ export async function openBrowserReplica(session: Session, live: Org | undefined
       const raw = JSON.stringify(initialReplica(owner, live));
       parseReplica(raw, owner);
       localStorage.setItem(key, raw);
-      localStorage.setItem(mapping, clientId);
+      try {
+        localStorage.setItem(mapping, clientId);
+      } catch (failure) {
+        if (localStorage.getItem(mapping) === null && localStorage.getItem(key) === raw) localStorage.removeItem(key);
+        throw failure;
+      }
     }
     const raw = localStorage.getItem(key);
     if (!raw) throw new InvalidReplica();
@@ -74,13 +79,14 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
       check();
       if (localStorage.getItem(key) !== version) throw new Superseded();
     };
+    let checkpoint: ReturnType<typeof parseReplica>;
     const save = async (data: unknown) => {
       unchanged();
       const next = JSON.stringify(data);
       if (next === version) return;
       if (!local) {
         try {
-          parseReplica(next, account, org);
+          checkpoint = parseReplica(next, account, org);
         } catch {
           throw new InvalidReplica();
         }
@@ -89,12 +95,12 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
       version = next;
     };
     try {
-      const { data, minimum, tail } = parseReplica(version, account, org);
+      checkpoint = parseReplica(version, account, org);
       const replica = await createReplica({
         clientId, actorId: personId, org, clock: { now: () => Date.now() },
-        store: { load: async () => data, save: (next) => local ? save(next) : lock(() => save(next)) },
+        store: { load: async () => checkpoint.data, save: (next) => local ? save(next) : lock(() => save(next)) },
       });
-      return { replica, minimum, tail, unchanged };
+      return { replica, checkpoint: () => checkpoint, unchanged };
     } catch {
       throw new InvalidReplica();
     }
@@ -105,30 +111,29 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
     read: () => lock(async () => (await snapshot()).replica),
     submit: (op: Operation) => lock(async () => (await snapshot(true)).replica.submit(op)),
     async sync(transport: Transport) {
-      const { replica, minimum, tail, unchanged } = await lock(() => snapshot());
+      const { replica, checkpoint, unchanged } = await lock(() => snapshot());
       const validateOrg = async () => {
         const live = await fetchOrg(signal);
         if (!live || !matchesOrg(org, live)) throw new InvalidReplica();
         check();
       };
-      const validateHead = (head: number) => {
-        if (!Number.isSafeInteger(head) || head < Math.max(minimum, replica.cursor())) throw new InvalidReplica();
+      const readPage = async (after: number, limit: number) => {
+        await validateOrg();
+        const overlap = after > 0 ? 1 : 0;
+        const { entries, head } = await transport.pull(after - overlap, limit);
+        const { minimum, tail } = checkpoint();
+        if (!Number.isSafeInteger(head) || head < minimum) throw new InvalidReplica();
+        if (overlap && !matchesEntry(tail, entries[0])) throw new InvalidReplica();
+        unchanged();
+        return { head, entries: entries.slice(overlap) };
       };
       await replica.sync({
         push: async (id, ops) => {
-          await validateOrg();
-          const { head, entries } = await transport.pull(Math.max(0, replica.cursor() - 1), 1);
-          validateHead(head);
-          if (tail && !matchesEntry(tail, entries[0])) throw new InvalidReplica();
+          await readPage(replica.cursor(), 1);
           unchanged();
           return transport.push(id, ops);
         },
-        pull: async (after, limit) => {
-          await validateOrg();
-          const page = await transport.pull(after, limit);
-          validateHead(page.head);
-          return page;
-        },
+        pull: (after, limit) => readPage(after, after > 0 ? limit + 1 : limit),
       });
     },
     check,
