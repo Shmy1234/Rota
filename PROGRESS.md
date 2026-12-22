@@ -2,6 +2,12 @@
 
 ## December 22, 2026
 
+- #50 started at 819804c. Unchanged fast 20261222T070456Z passed 234 Node and 5 Jest tests. With the account lock held in offline Chromium 161.0.8219.4, leaving and reopening the form queued two claims or two offers. One claim confirmed and one was rejected.
+- [Pending form checks](scripts/check-forms.mjs) cover quota errors, retry, navigation, independent shifts, focus and account changes. Claims and offers share the existing device save registry with separate keys per action and shift. A locally saved claim waits for the server. A saved offer appears in open swaps and allows a new offer.
+- Each retry survived offline reload with one operation. Reconnect preserved its client and sequence. PostgreSQL recorded one outcome and one assignment at head 2 for the claim, or one outcome and one swap at head 3 for the offer. The production build and 31 focused tests passed. All frozen non-timing cafe fields matched. Final gate evidence belongs in the PR and local handoff.
+
+## Earlier on December 22
+
 - #48 started at 63b0930. Unchanged fast 20261222T060603Z passed 234 Node and 5 Jest tests. In Chromium 161.0.8219.4 a quota error closed Maya's dialog with a creation notice and an unhandled rejection. The replica was unchanged after offline reload and PostgreSQL stayed at head 1.
 - The [save regressions](scripts/check-saves.mjs) exercise failed and delayed writes. The UI waits for local persistence, preserves failed edits for retry and prevents duplicate submissions. Maya's retry saved one three-person shift. Offline reload kept its client and sequence and sync advanced the ledger to head 2. A failed read after a successful append recovered the same queue.
 - The production build and 31 focused tests passed. The simulated cafe week matched every frozen non-timing field. Unsaved drafts do not survive leaving the form. Final gate evidence belongs in the PR and local handoff.

@@ -22,9 +22,8 @@ type Props = {
 export function ShiftCard({ shiftId, shift, state, pending, me, org, device, compact, cellKey, onNavigate }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
-  const [claimBusy, setClaimBusy] = useState(false);
-  const [claimError, setClaimError] = useState(false);
-  const claimLock = useRef(false);
+  const claim = useLocalSave(device, `claim:${shiftId}`);
+  const claimRef = useRef<HTMLButtonElement>(null);
   const shiftRef = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState("");
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -52,24 +51,17 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
   });
 
   const closeClaim = () => {
-    if (!claimLock.current) setClaimOpen(false);
+    if (claim.saving()) return;
+    setClaimOpen(false);
+    requestAnimationFrame(() => claimRef.current?.focus());
   };
 
-  const confirmClaim = async () => {
-    if (claimLock.current || !canClaim || full) return;
-    claimLock.current = true;
-    setClaimBusy(true);
-    setClaimError(false);
-    try {
-      await device.submit({ type: "claim_shift", payload: { shiftId, personId: me.id } });
+  const confirmClaim = () => {
+    if (!canClaim || full) return;
+    void claim.save({ type: "claim_shift", payload: { shiftId, personId: me.id } }, () => {
       setClaimOpen(false);
       requestAnimationFrame(() => shiftRef.current?.focus());
-    } catch {
-      setClaimError(true);
-    } finally {
-      claimLock.current = false;
-      setClaimBusy(false);
-    }
+    });
   };
 
   const stopConfirming = () => {
@@ -135,11 +127,13 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
       </ul>
       {canClaim && !full && (
         <button
+          ref={claimRef}
+          disabled={claim.busy}
           className="btn primary claim"
           type="button"
           aria-label={`Claim ${shift.role} ${range}`}
           aria-describedby={status === "unmarked" && cellKey ? "schedule-availability" : undefined}
-          onClick={() => { setClaimError(false); setClaimOpen(true); }}
+          onClick={() => { claim.clearFailure(); setClaimOpen(true); }}
         >
           Claim
         </button>
@@ -151,14 +145,14 @@ export function ShiftCard({ shiftId, shift, state, pending, me, org, device, com
             <p>{full ? "All slots are filled." : `${shift.capacity - held.length} of ${shift.capacity} slots open`}</p>
           </div>
           <p>Your claim saves on this device and stays pending until the server checks it.</p>
-          {!canClaim && !claimBusy && <p className="hint">This shift is no longer available for you to claim.</p>}
+          {!canClaim && !claim.busy && <p className="hint">This shift is no longer available for you to claim.</p>}
           {status === "unmarked" && <p className="hint">Outside your marked availability.</p>}
           {overlap && <p className="hint">This overlaps one of your confirmed shifts.</p>}
-          {claimError && <p className="banner bad" role="alert">Could not save your claim. Try again.</p>}
+          {claim.failed && <p className="banner bad" role="alert">Could not save your claim. Try again.</p>}
           <div className="modal-actions">
-            <button className="btn" type="button" onClick={closeClaim} disabled={claimBusy}>Cancel</button>
-            <button className="btn primary" type="button" disabled={claimBusy || !canClaim || full}
-              onClick={() => void confirmClaim()}>{claimBusy ? "Saving…" : "Confirm claim"}</button>
+            <button className="btn" type="button" onClick={closeClaim} disabled={claim.busy}>Cancel</button>
+            <button className="btn primary" type="button" disabled={claim.busy || !canClaim || full}
+              onClick={confirmClaim}>{claim.busy ? "Saving…" : "Confirm claim"}</button>
           </div>
         </ActionSheet>
       )}

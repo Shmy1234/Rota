@@ -43,6 +43,8 @@ node scripts/check-offline.mjs
 
 The [local save checks](scripts/check-saves.mjs) simulate a full browser store and delay writes with Web Locks. If an edit fails, keep the form open, restore storage access or free space without clearing Rota data, then repeat the action. Unsaved input lives only in the open form. A shift marked **saved locally** survives offline reload. The server merges it on sync. The pending count covers exclusive actions such as assignments and swap decisions.
 
+The [claim and offer checks](scripts/check-forms.mjs) hold the account lock while switching screens. In one device session the same action on that shift stays disabled until the local write settles. Other shifts remain available. After a successful save, a claim waits for confirmation and an offer appears in open swaps. A fresh offer is then possible. Independent tabs can still submit separate actions.
+
 If the schedule cannot reopen after a successful write, choose **Retry** to read the existing queue. Check the schedule before entering the same change again.
 
 The [sibling tab checks](scripts/check-tabs.mjs) start with two login tabs in one profile. At c98af3c the surviving tab replaced Cal's pending operation with an empty queue. The ledger stayed at head 1. After the fix the same client and sequence produced one assignment and head 2, even after another sync. A separate test held a pull response while two tabs submitted claims. Both claims survived offline reload with distinct sequences and confirmed once each.
