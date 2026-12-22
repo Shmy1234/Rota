@@ -4,7 +4,38 @@ import { SaveFailure, useLocalSave } from "../useLocalSave";
 import { useApp, useSnapshot } from "../context";
 import { holders, nameOf, newId, shiftLabel, timeRange, dayLabel, instantMs } from "../format";
 
-function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) {
+function OfferSwap({ shiftId, label }: { shiftId: string; label: string }) {
+  const { device } = useApp();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const offer = useLocalSave(device, `offer:${shiftId}`);
+  const close = () => {
+    if (offer.saving()) return;
+    setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="btn small"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Offer swap for ${label}`}
+        disabled={offer.busy}
+        onClick={() => { offer.clearFailure(); setOpen(true); }}
+      >
+        Offer swap
+      </button>
+      {open && <SwapForm shiftId={shiftId} offer={offer} close={close} />}
+    </>
+  );
+}
+
+type SwapFormProps = { shiftId: string; offer: ReturnType<typeof useLocalSave>; close: () => void };
+
+function SwapForm({ shiftId, offer, close }: SwapFormProps) {
   const { device, org, me } = useApp();
   const state = useSnapshot(device).view.local;
   const [to, setTo] = useState("");
@@ -13,29 +44,14 @@ function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) 
   const options = org.people.filter((p) => p.kind === "staff" && p.id !== me.id && p.roles.includes(shift.role));
   const theirs = state.assignments.filter((a) => a.personId === to && state.shifts[a.shiftId]);
 
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const saving = useRef(false);
-
-  const close = () => { if (!saving.current) onDone(); };
-  const send = async (event: React.FormEvent) => {
+  const { busy, failed, save } = offer;
+  const send = (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving.current || !to) return;
-    saving.current = true;
-    setBusy(true);
-    setError(false);
-    try {
-      await device.submit({
-        type: "propose_swap",
-        payload: { swapId: newId("swap"), shiftId, toPersonId: to, counterShiftId: counter || null },
-      });
-      onDone();
-    } catch {
-      setError(true);
-    } finally {
-      saving.current = false;
-      setBusy(false);
-    }
+    if (!to) return;
+    void save({
+      type: "propose_swap",
+      payload: { swapId: newId("swap"), shiftId, toPersonId: to, counterShiftId: counter || null },
+    }, close);
   };
 
   return (
@@ -45,7 +61,7 @@ function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) 
     <form
       className="sheet-form"
       aria-label={`Offer swap for ${shiftLabel(shift)}`}
-      onSubmit={(event) => void send(event)}
+      onSubmit={send}
     >
       <label>
         Offer to
@@ -61,7 +77,7 @@ function SwapForm({ shiftId, onDone }: { shiftId: string; onDone: () => void }) 
           {theirs.map((a) => <option key={a.shiftId} value={a.shiftId}>{shiftLabel(state.shifts[a.shiftId])}</option>)}
         </select>
       </label>
-      {error && <p className="banner bad" role="alert">Could not save your offer. Try again.</p>}
+      {failed && <p className="banner bad" role="alert">Could not save your offer. Try again.</p>}
       <div className="modal-actions">
         <button className="btn" type="button" onClick={close} disabled={busy}>Cancel</button>
         <button className="btn primary" type="submit" disabled={!to || busy}>{busy ? "Saving…" : "Send offer"}</button>
@@ -100,7 +116,6 @@ export function MyShifts() {
   const { device, org, me } = useApp();
   const snap = useSnapshot(device);
   const state = snap.view.local;
-  const [open, setOpen] = useState<string | undefined>();
   const mine = state.assignments.filter((a) => a.personId === me.id).map((a) => a.shiftId);
   const claims = snap.view.pending.filter((p) => p.type === "claim_shift" && p.payload.personId === me.id).map((p) => String(p.payload.shiftId));
   const ids = [...new Set([...mine, ...claims])].filter((id) => state.shifts[id]).sort((a, b) => state.shifts[a].start.localeCompare(state.shifts[b].start));
@@ -158,18 +173,9 @@ export function MyShifts() {
                 {confirmed && (
                   <div className="row">
                     <Preferences id={id} label={label} />
-                    <button
-                      className="btn small"
-                      type="button"
-                      aria-haspopup="dialog"
-                      aria-label={`Offer swap for ${label}`}
-                      onClick={() => setOpen(id)}
-                    >
-                      Offer swap
-                    </button>
+                    <OfferSwap shiftId={id} label={label} />
                   </div>
                 )}
-                {open === id && <SwapForm shiftId={id} onDone={() => setOpen(undefined)} />}
               </li>
             );
           })}
