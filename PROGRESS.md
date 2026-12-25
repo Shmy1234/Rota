@@ -1,5 +1,11 @@
 # Rota progress
 
+## December 25, 2026
+
+- At e54af45 any roster difference closed a saved schedule. Adding one employee or changing one person's weekly limit gave Wrong organization, and Retry could not recover it. Unsent operations stayed on the device.
+- The [replica check](web/src/replicaData.ts) now adopts a changed people list when time zone, rest rule and role list match and the signed-in person remains. The browser saves the new roster only after the cursor entry matches the server ledger. A changed rest rule and a replacement ledger are still refused.
+- The [roster scenario](scripts/check-recovery.mjs) changes staff while one claim waits offline and again while the page is open. The claim posted once and confirmed at head 2, and the new roster survived offline reload. All 30 browser scenarios and 19 web tests passed.
+
 ## December 22, 2026
 
 - #56 started at f7ea686. Baseline fast 20261222T091750Z passed 234 Node and 5 Jest tests. The [exchange check](scripts/check-returns.mjs) saw one obsolete warning after the manager restored the same shift at sequence 8. Opening the next offer had hidden that failure.

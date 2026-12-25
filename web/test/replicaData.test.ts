@@ -17,6 +17,29 @@ test("a saved replica must belong to the requested account, client and organizat
   assert.throws(() => parseReplica(JSON.stringify({ ...original, org: missing }), owner));
 });
 
+const hired = { ...org, people: [...org.people, { ...org.people[1], id: "p99", name: "Noa" }] };
+
+test("a roster change on the same rules is adopted without touching the queue or history", () => {
+  const saved = { ...original, ops: [{ ...claim, status: "pending" }] };
+  const limits = { ...org, people: org.people.map((person) => ({ ...person, maxWeeklyMinutes: person.maxWeeklyMinutes - 60 })) };
+  const left = { ...org, people: org.people.filter(({ id }) => id !== "p04") };
+  for (const live of [hired, limits, left]) {
+    const { data, org: adopted } = parseReplica(JSON.stringify(saved), owner, live);
+    assert.deepEqual(adopted, live);
+    assert.deepEqual(data, { ...saved, org: live });
+  }
+  const { data } = parseReplica(JSON.stringify(saved), owner, hired);
+  assert.deepEqual(parseReplica(JSON.stringify(data), owner).org, hired);
+});
+
+test("changed scheduling rules or a removed owner are still refused", () => {
+  const raw = JSON.stringify(original);
+  for (const change of [{ timezone: "Asia/Tokyo" }, { minRestMinutes: org.minRestMinutes + 5 }, { roles: [...org.roles, "chef"] }]) {
+    assert.throws(() => parseReplica(raw, owner, { ...hired, ...change }), /Wrong organization/);
+  }
+  assert.throws(() => parseReplica(raw, owner, { ...org, people: org.people.filter(({ id }) => id !== owner.personId) }), /Unknown member/);
+});
+
 test("recovery refuses corrupt records before replay", () => {
   for (const raw of ["null", "{", "[]", "false", ""]) assert.throws(() => parseReplica(raw, owner));
   for (const change of [{ org: null }, { ops: [null] }, { entries: [null], cursor: 1 }, { cursor: -1 }, { hlc: {} }]) {

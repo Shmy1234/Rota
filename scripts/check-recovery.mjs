@@ -57,6 +57,50 @@ export async function reconnect([context], url, ledger, signIn) {
   console.log("Automatic and manual reconnect refused incompatible servers, original claim confirmed once");
 }
 
+function serveRoster(page, org) {
+  return page.route("**/v1/org", (route) => route.fulfill({ json: { org } }));
+}
+
+export async function roster([context], url, ledger, signIn) {
+  const page = await pending(context, url, signIn);
+  const original = await saved(page);
+  const pushes = trackPushes(page);
+  const retry = page.getByRole("button", { name: "Retry" });
+  const rename = (name) => ({
+    ...original.org,
+    people: [
+      ...original.org.people.map((person) => person.id === "p03" ? { ...person, name, maxWeeklyMinutes: person.maxWeeklyMinutes + 60 } : person),
+      { ...original.org.people.at(-1), id: "p99", name: "Noa" },
+    ],
+  });
+  await serveRoster(page, rename("Cal Reyes"));
+  await page.route("**/v1/ops?**", (route) => route.fulfill({ json: { entries: [], head: 0 } }));
+  await context.setOffline(false);
+  await retry.waitFor();
+  assert.deepEqual(await saved(page), original);
+  assert.equal(pushes.length, 0);
+  await page.unroute("**/v1/ops?**");
+  await retry.click();
+  await page.locator(".shift .person:not(.ghost)").filter({ hasText: "Cal Reyes" }).waitFor();
+  assert.equal(pushes.length, 1);
+  const { entries, head } = await ledger.read(0, 10);
+  assert.equal(head, 2);
+  assert.equal(entries[1].clientId, original.clientId);
+  await page.getByText("0 pending", { exact: true }).waitFor();
+  await page.unroute("**/v1/org");
+  await serveRoster(page, rename("Cal Ortega"));
+  await page.getByRole("button", { name: "Sync with server now" }).click();
+  await page.locator(".who").filter({ hasText: "Cal Ortega" }).waitFor();
+  await page.waitForFunction((key) => localStorage[key].includes("Cal Ortega"), "rota:replica:" + original.clientId);
+  assert.deepEqual((await saved(page)).org, rename("Cal Ortega"));
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator(".who").filter({ hasText: "Cal Ortega" }).waitFor();
+  assert.equal(await retry.count(), 0);
+  assert.equal(pushes.length, 1);
+  console.log("Roster changes reached a waiting and an open device, replacement history was refused, claim confirmed once");
+}
+
 export async function sessions([context], url, ledger, signIn) {
   const tabs = await Promise.all([context.newPage(), context.newPage()]);
   for (const page of tabs) await page.goto(url + "/#/schedule");

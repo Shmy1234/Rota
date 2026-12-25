@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSession } from "./useSession";
 import { Activity } from "./components/Activity";
 import { SkipLink } from "./components/SkipLink";
@@ -40,11 +40,13 @@ function Header({ nav, controls }: { nav?: React.ReactNode; controls?: React.Rea
   );
 }
 
+const unsubscribed = () => () => undefined;
+
 export function App() {
   const route = useRoute();
   const { session, signIn, signOut, blocked, reload } = useSession();
   const { device, failed, retry, orphan } = useDevice(session);
-  const org = device?.org;
+  const org = useSyncExternalStore(device?.subscribe ?? unsubscribed, () => device?.org);
 
   const ctx = useMemo(() => {
     const me = org?.people.find((p) => p.id === session?.personId);

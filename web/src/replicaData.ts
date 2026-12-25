@@ -77,12 +77,16 @@ function validateQueue(data: Record<string, unknown>, owner: Owner) {
   return Math.max(last, entries.length);
 }
 
-export function matchesOrg(org: Org, live: Org) {
-  try {
-    return JSON.stringify(org) === JSON.stringify(parseOrganization(live, "org"));
-  } catch {
-    return false;
-  }
+const rules = (org: Org) => JSON.stringify({ ...org, people: [] });
+
+export function adoptOrg(saved: Org, live: unknown) {
+  const org = parseOrganization(live, "org");
+  if (rules(saved) !== rules(org)) throw Error("Wrong organization");
+  return { org, changed: JSON.stringify(saved) !== JSON.stringify(org) };
+}
+
+function requireMember(org: Org, personId: string) {
+  if (!org.people.some(({ id }) => id === personId)) throw Error("Unknown member");
 }
 
 export function matchesEntry(saved: unknown, live: unknown) {
@@ -98,11 +102,12 @@ export function parseReplica(raw: string, owner: Owner, live?: Org) {
   parseId(owner.personId, "actorId");
   const data = record(JSON.parse(raw));
   if (data.clientId !== owner.clientId || data.actorId !== owner.personId) throw Error("Wrong replica owner");
-  const org = parseOrganization(data.org, "org");
-  if (!org.people.some(({ id }) => id === owner.personId)) throw Error("Unknown member");
-  if (live && !matchesOrg(org, live)) throw Error("Wrong organization");
+  const saved = parseOrganization(data.org, "org");
+  requireMember(saved, owner.personId);
+  const org = live ? adoptOrg(saved, live).org : saved;
+  requireMember(org, owner.personId);
   parseHlc(data.hlc, "hlc");
   validateHistory(data);
   const minimum = validateQueue(data, owner);
-  return { data, org, minimum, tail: (data.entries as unknown[]).at(-1) };
+  return { data: { ...data, org }, org, minimum, tail: (data.entries as unknown[]).at(-1) };
 }

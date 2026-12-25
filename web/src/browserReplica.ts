@@ -3,10 +3,11 @@ import type { Transport } from "@rota/sync";
 import { assignedShifts, SwapShiftUnavailable } from "./returnShifts";
 import { newId } from "./format";
 import { fetchOrg } from "./api";
-import { initialReplica, matchesEntry, matchesOrg, parseReplica } from "./replicaData";
+import { adoptOrg, initialReplica, matchesEntry, parseReplica } from "./replicaData";
 import type { Operation, Org, Session } from "./types";
 
 export class Superseded extends Error {}
+class RosterChanged extends Superseded {}
 export class InvalidReplica extends Error {}
 export class MissingMapping extends InvalidReplica {}
 
@@ -70,7 +71,8 @@ type Account = { personId: string; clientId: string; org: Org; key: string; mapp
 type Lock = <T>(work: () => Promise<T>) => Promise<T>;
 
 function coordinate(account: Account, check: () => void, lock: Lock, signal: AbortSignal) {
-  const { clientId, personId, key, org } = account;
+  const { clientId, personId, key } = account;
+  let { org } = account;
 
   async function snapshot(local = false) {
     check();
@@ -107,8 +109,47 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
     }
   }
 
+  async function refreshOrg() {
+    const live = await fetchOrg(signal);
+    check();
+    let next: ReturnType<typeof adoptOrg>;
+    try {
+      next = adoptOrg(org, live);
+    } catch {
+      throw new InvalidReplica();
+    }
+    if (!next.changed) return;
+    org = next.org;
+    throw new RosterChanged();
+  }
+
+  async function syncOnce(transport: Transport) {
+    const { replica, checkpoint, unchanged } = await lock(() => snapshot());
+    const readPage = async (after: number, limit: number) => {
+      await refreshOrg();
+      const overlap = after > 0 ? 1 : 0;
+      const { entries, head } = await transport.pull(after - overlap, limit);
+      const { minimum, tail } = checkpoint();
+      if (!Number.isSafeInteger(head) || head < minimum) throw new InvalidReplica();
+      if (overlap && !matchesEntry(tail, entries[0])) throw new InvalidReplica();
+      unchanged();
+      return { head, entries: entries.slice(overlap) };
+    };
+    await replica.sync({
+      push: async (id, ops) => {
+        await readPage(replica.cursor(), 1);
+        unchanged();
+        return transport.push(id, ops);
+      },
+      pull: (after, limit) => readPage(after, after > 0 ? limit + 1 : limit),
+    });
+  }
+
   return {
     ...account,
+    get org() {
+      return org;
+    },
     read: () => lock(async () => (await snapshot()).replica),
     submit: (op: Operation) => lock(async () => {
       const { replica } = await snapshot(true);
@@ -124,30 +165,12 @@ function coordinate(account: Account, check: () => void, lock: Lock, signal: Abo
       return replica.submit(op);
     }),
     async sync(transport: Transport) {
-      const { replica, checkpoint, unchanged } = await lock(() => snapshot());
-      const validateOrg = async () => {
-        const live = await fetchOrg(signal);
-        if (!live || !matchesOrg(org, live)) throw new InvalidReplica();
-        check();
-      };
-      const readPage = async (after: number, limit: number) => {
-        await validateOrg();
-        const overlap = after > 0 ? 1 : 0;
-        const { entries, head } = await transport.pull(after - overlap, limit);
-        const { minimum, tail } = checkpoint();
-        if (!Number.isSafeInteger(head) || head < minimum) throw new InvalidReplica();
-        if (overlap && !matchesEntry(tail, entries[0])) throw new InvalidReplica();
-        unchanged();
-        return { head, entries: entries.slice(overlap) };
-      };
-      await replica.sync({
-        push: async (id, ops) => {
-          await readPage(replica.cursor(), 1);
-          unchanged();
-          return transport.push(id, ops);
-        },
-        pull: (after, limit) => readPage(after, after > 0 ? limit + 1 : limit),
-      });
+      try {
+        await syncOnce(transport);
+      } catch (failure) {
+        if (!(failure instanceof RosterChanged)) throw failure;
+        await syncOnce(transport);
+      }
     },
     check,
   };
