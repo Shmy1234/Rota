@@ -19,7 +19,6 @@ class OfflineError extends Error {}
 
 export class Device {
   readonly personId: string;
-  readonly org: Org;
   private online = true;
   private reachable = true;
   private syncing = false;
@@ -39,10 +38,13 @@ export class Device {
   ) {
     this.transport = this.gate(inner);
     this.personId = account.personId;
-    this.org = account.org;
     this.current = this.build();
     this.timer = window.setInterval(() => void this.tick(), 4000);
     window.addEventListener("storage", this.changed);
+  }
+
+  get org(): Org {
+    return this.account.org;
   }
 
   static async open(account: BrowserReplica, token: string, signal: AbortSignal, fail: () => void): Promise<Device> {
